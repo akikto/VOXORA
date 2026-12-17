@@ -1,0 +1,8 @@
+# Bangla is the source language. Hindi and English must have the same keys.
+arb-dir: lib/l10n
+template-arb-file: app_bn.arb
+output-dir: lib/l10n/gen
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false
+untranslated-messages-file: untranslated.json

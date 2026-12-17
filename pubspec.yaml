@@ -1,0 +1,73 @@
+name: voxora
+description: "VOXORA. Your Voice. Your Connection. Voice calls matched by mood, role and advice topic."
+publish_to: 'none'
+version: 0.9.0+10
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.50.2"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod: ^3.0.0
+  # Version is pinned by flutter_localizations.
+  intl: any
+  # Material moved out of the Flutter SDK; new projects use this package.
+  material_ui: ^1.1.0
+  # Opens the phone dialer for the help numbers.
+  url_launcher: ^6.3.0
+  # The real server (database and sign-in). Needs a Supabase address at build
+  # time, see lib/main.dart.
+  supabase_flutter: ^2.18.0
+  # The sound of a call: WebRTC, audio only. Needs a TURN server, see README.
+  flutter_webrtc: ^1.0.0
+  # Wakes the phone for an incoming call. Does nothing until the Firebase
+  # settings are added, see README.
+  firebase_core: ^5.3.0
+  firebase_messaging: ^17.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  # Builds lib/l10n/gen from the .arb files.
+  generate: true
+  assets:
+    - assets/fonts/OFL.txt
+    - assets/fonts/OFL-Devanagari.txt
+  fonts:
+    - family: AnekBangla
+      fonts:
+        - asset: assets/fonts/AnekBangla-300.ttf
+          weight: 300
+        - asset: assets/fonts/AnekBangla-400.ttf
+          weight: 400
+        - asset: assets/fonts/AnekBangla-500.ttf
+          weight: 500
+        - asset: assets/fonts/AnekBangla-600.ttf
+          weight: 600
+        - asset: assets/fonts/AnekBangla-700.ttf
+          weight: 700
+        - asset: assets/fonts/AnekBangla-800.ttf
+          weight: 800
+    # Used for Hindi letters, which Anek Bangla does not contain.
+    - family: AnekDevanagari
+      fonts:
+        - asset: assets/fonts/AnekDevanagari-300.ttf
+          weight: 300
+        - asset: assets/fonts/AnekDevanagari-400.ttf
+          weight: 400
+        - asset: assets/fonts/AnekDevanagari-500.ttf
+          weight: 500
+        - asset: assets/fonts/AnekDevanagari-600.ttf
+          weight: 600
+        - asset: assets/fonts/AnekDevanagari-700.ttf
+          weight: 700
+        - asset: assets/fonts/AnekDevanagari-800.ttf
+          weight: 800
