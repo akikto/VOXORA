@@ -1,0 +1,20 @@
+.dart_tool/
+.idea/
+.vscode/
+*.iml
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+# Signing keys must never be committed
+*.jks
+*.keystore
+key.properties
+
+# Generated from lib/l10n/*.arb by "flutter gen-l10n"
+lib/l10n/gen/
+untranslated.json
+test_shots/shots/
+
+# Written from the GOOGLE_SERVICES_JSON secret, see tool/firebase_config.sh
+google-services.json
+android/app/src/main/res/values/voxora_firebase.xml

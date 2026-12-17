@@ -372,7 +372,8 @@ class AppState extends ChangeNotifier {
 
   /// The server's voice functions, when this build has them.
   CallLineApi? get _line {
-    final api = _matching;
+    // Object, because the two interfaces are not related to each other.
+    final Object? api = _matching;
     return api is CallLineApi ? api : null;
   }
 
