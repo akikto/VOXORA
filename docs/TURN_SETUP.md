@@ -1,0 +1,74 @@
+# TURN server বসানো (কলের আওয়াজের জন্য)
+
+দুই ফোনের মাঝে আওয়াজ পাঠাতে TURN server লাগে। এখানে coturn ধরা হয়েছে। VOXORA ডিফল্টে **relay only** চালায়, মানে কেউ কারো IP ঠিকানা দেখে না, আর সব আওয়াজ আপনার server দিয়ে যায়। এক কলে প্রায় ৮০ kbps লাগে, তাই ছোট VPS-এ কয়েকশো একসঙ্গে চলে।
+
+## ১. Server
+
+- একটা Linux VPS, public IP ও একটা domain (যেমন `turn.example.com`)।
+- Firewall-এ খুলুন: `3478` (UDP ও TCP), `443` (TCP, TLS; যেসব নেটওয়ার্ক বাকি সব আটকায় তাদের জন্যও চলে), আর UDP `49152-65535`। `443`-এ আর কোনো ওয়েব server চালাবেন না।
+- TLS-এর জন্য domain-এর certificate নিন (`certbot`)।
+
+## ২. Secret বানানো
+
+```
+openssl rand -hex 32
+```
+
+এটাই secret। **কাউকে দেবেন না, অ্যাপে বা GitHub-এ রাখবেন না।**
+
+## ৩. coturn config (`/etc/turnserver.conf`)
+
+```
+listening-port=3478
+tls-listening-port=443
+fingerprint
+use-auth-secret
+static-auth-secret=<উপরের secret>
+realm=turn.example.com
+cert=/etc/letsencrypt/live/turn.example.com/fullchain.pem
+pkey=/etc/letsencrypt/live/turn.example.com/privkey.pem
+min-port=49152
+max-port=65535
+
+# শুধু বাইরের ঠিকানায় relay, কখনো আপনার নিজের নেটওয়ার্কে নয়
+no-multicast-peers
+denied-peer-ip=0.0.0.0-0.255.255.255
+denied-peer-ip=10.0.0.0-10.255.255.255
+denied-peer-ip=100.64.0.0-100.127.255.255
+denied-peer-ip=127.0.0.0-127.255.255.255
+denied-peer-ip=169.254.0.0-169.254.255.255
+denied-peer-ip=172.16.0.0-172.31.255.255
+denied-peer-ip=192.0.0.0-192.0.0.255
+denied-peer-ip=192.168.0.0-192.168.255.255
+
+no-cli
+no-tcp-relay
+user-quota=4
+total-quota=2000
+```
+
+`user-quota` ও `total-quota` বদলানো যায়। **Log:** coturn ডিফল্টে IP ঠিকানা লেখে। কতদিন রাখা হবে সেটা আইনি সিদ্ধান্ত (মূল document-এর খোলা প্রশ্ন); ততদিন log বন্ধ বা ছোট মেয়াদে ঘোরান।
+
+## ৪. Supabase-এ ঠিকানা বসানো
+
+SQL Editor-এ (নিজের domain ও secret দিন):
+
+```sql
+update public.call_config set value = 'turn:turn.example.com:3478?transport=udp,turn:turn.example.com:3478?transport=tcp,turns:turn.example.com:443?transport=tcp' where key = 'turn_urls';
+update public.call_config set value = '<উপরের secret>' where key = 'turn_secret';
+-- 'true': কেউ কারো IP দেখে না (ডিফল্ট). 'false': সরাসরি সংযোগও চলে, তখন stun_urls দিন
+update public.call_config set value = 'true' where key = 'relay_only';
+```
+
+## ৫. পরীক্ষা
+
+দুই ফোনে কল করুন। কল ধরার পর কয়েক সেকেন্ডে ঘড়ি চলতে হবে। না চললে ৪৫ সেকেন্ড পর কল নিজে শেষ হবে। কারণ খুঁজতে: ফায়ারওয়াল, certificate, আর `turn_urls`-এ বানান।
+
+## Secret বদলানো
+
+coturn-এ নতুন secret-এর `static-auth-secret=` লাইন **যোগ** করুন (পুরোনোটা রেখে), coturn restart করুন, তারপর `call_config`-এ নতুন secret বসান। এক ঘণ্টা পরে পুরোনো লাইনটা মুছুন। তাতে চলমান কল কাটে না।
+
+## জানা সীমা
+
+- Relay only মানে সব আওয়াজ আপনার server-এর bandwidth খায়। খরচ ধরে রাখুন।
+- এখন ফোন Wi-Fi থেকে মোবাইল ডেটায় গেলে ICE restart নেই। ২০ সেকেন্ডে না ফিরলে কল শেষ।

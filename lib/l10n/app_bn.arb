@@ -1,0 +1,356 @@
+{
+  "@@locale": "bn",
+  "welcomeTitle": "কথা বলুন, মন খুলে",
+  "welcomePrivacy": "ফোন নম্বর লাগবে না। কল রেকর্ড হয় না।",
+  "start": "শুরু করুন",
+  "needHelp": "সাহায্য দরকার?",
+  "help": "সাহায্য",
+  "back": "ফিরে যান",
+  "backToCall": "কলে ফিরুন",
+  "setupTitle": "আপনাকে কী নামে ডাকব?",
+  "nickname": "ডাকনাম",
+  "nicknameHint": "আসল নাম দেওয়ার দরকার নেই",
+  "adultCheck": "আমার বয়স 18 বা তার বেশি",
+  "termsCheck": "আমি শর্তাবলী মেনে নিচ্ছি",
+  "setupNeedName": "একটা ডাকনাম লিখুন",
+  "setupNeedChecks": "দুটো ঘরেই টিক দিন",
+  "setupReady": "ফোন নম্বর লাগবে না",
+  "setupAgeTitle": "আপনার বয়স",
+  "setupAgeHint": "শুধু মেলানোর কাজে লাগে, কাউকে দেখানো হয় না",
+  "setupNeedAge": "বয়স বেছে নিন",
+  "setupWorking": "অ্যাকাউন্ট তৈরি হচ্ছে…",
+  "setupErrorOffline": "সার্ভারে পৌঁছনো গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।",
+  "setupErrorRejected": "অ্যাকাউন্ট তৈরি করা গেল না। একটু পরে আবার চেষ্টা করুন।",
+  "deleteFailed": "অ্যাকাউন্ট মোছা গেল না। কল চললে আগে শেষ করুন, তারপর আবার চেষ্টা করুন।",
+  "topUpOff": "এখন টাকা যোগ করা বন্ধ আছে।",
+  "continueLabel": "এগিয়ে যান",
+  "online": "অনলাইন",
+  "offline": "অফলাইন",
+  "homeQuestion": "আজ কেমন কথা বলতে চান?",
+  "roleQuestion": "আপনি কী করবেন?",
+  "moodFun": "হাসি-মজা",
+  "moodAdda": "আড্ডা",
+  "moodHeart": "মনের কথা",
+  "moodSad": "মন খারাপ",
+  "moodLonely": "একা লাগছে",
+  "moodAny": "যেকোনো",
+  "roleTalk": "আমি বলব",
+  "roleListen": "আমি শুনব",
+  "roleBoth": "দুটোই",
+  "findPeople": "মানুষ খুঁজুন",
+  "moreChoices": "আরও পছন্দ ঠিক করুন",
+  "price": "{minutes} মিনিট কথা বললে দুজনেরই {amount} করে লাগবে",
+  "@price": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "adviceEntry": "পরামর্শ নিন বা দিন",
+  "adviceEntryHint": "সামাজিক ও পারিবারিক",
+  "filterTitle": "কেমন মানুষ খুঁজছেন?",
+  "filterMood": "কথার ধরন",
+  "filterLanguage": "কথা বলার ভাষা",
+  "filterAge": "বয়স",
+  "filterWho": "কার সঙ্গে",
+  "languageBangla": "বাংলা",
+  "languageHindi": "হিন্দি",
+  "languageEnglish": "ইংরেজি",
+  "ageAll": "সব বয়স",
+  "whoAny": "সবাই",
+  "whoFemale": "মহিলা",
+  "whoMale": "পুরুষ",
+  "adviceTitle": "পরামর্শ",
+  "adviceTake": "পরামর্শ নেব",
+  "adviceGive": "পরামর্শ দেব",
+  "adviceTopicQuestion": "কোন বিষয়ে?",
+  "topicSocial": "সামাজিক",
+  "topicSocialHint": "বন্ধু, প্রতিবেশী, কাজের জায়গা",
+  "topicFamily": "পারিবারিক",
+  "topicFamilyHint": "সংসার, বাবা-মা, সন্তান",
+  "socialAdvice": "সামাজিক পরামর্শ",
+  "familyAdvice": "পারিবারিক পরামর্শ",
+  "adviceNotProfessional": "এটি সাধারণ মানুষের সাধারণ মত, পেশাদার পরামর্শ নয়।",
+  "adviceTakeNote": "আইন, চিকিৎসা বা টাকাপয়সার বড় সিদ্ধান্ত এখানে নেবেন না। শুনুন, তারপর নিজে সিদ্ধান্ত নিন।",
+  "adviceGiveNote": "আগে শুনুন, তারপর নিজের অভিজ্ঞতা বলুন। বিপদ মনে হলে 112 নম্বরে কল করতে বলুন।",
+  "adviceDanger": "বিপদে থাকলে এখনই কল করুন",
+  "findAdviser": "পরামর্শদাতা খুঁজুন",
+  "waitForCalls": "অনলাইন থাকি, কল এলে ধরব",
+  "searchingFor": "এমন একজনকে খুঁজছি,",
+  "seekListener": "যিনি শুনতে চান",
+  "seekTalker": "যিনি বলতে চান",
+  "seekChat": "যিনি গল্প করতে চান",
+  "seekAdviser": "যিনি পরামর্শ দেবেন",
+  "seekAdvisee": "যাঁর পরামর্শ দরকার",
+  "searchFree": "খোঁজার সময় কোনো টাকা কাটে না",
+  "stopSearch": "খোঁজা বন্ধ করুন",
+  "nobodyTitle": "এই মুহূর্তে কাউকে পাওয়া যায়নি",
+  "nobodyBody": "আমরা খুঁজে চলেছি। আপনার পছন্দ আমরা নিজে থেকে বদলাই না।",
+  "tryAdda": "আড্ডাতেও খুঁজুন",
+  "smartTitle": "ঠিক মানুষ না পেলে",
+  "smartOff": "শুধু আমার পছন্দ",
+  "smartOn": "পরিসর বাড়াক",
+  "smartHint": "প্রথমে আপনার সব পছন্দ মেলে এমন কাউকে খোঁজা হয়। না পেলে শুধু সেটুকুই বাড়ানো হয়, যা আপনি নিচে বেছে দেবেন।",
+  "expandAge": "বয়সের সীমা",
+  "expandLanguage": "অন্য ভাষা",
+  "smartNever": "কথার ধরন, ভূমিকা, ব্লক আর আপনার বাদ দেওয়া পছন্দ কখনো বদলায় না। সবাই সবসময় 18 বা তার বেশি।",
+  "continuousTitle": "কাউকে না পেলে",
+  "continuousOn": "খুঁজতে থাকুক",
+  "continuousOff": "একবার খুঁজে থামুক",
+  "broadenedNow": "আপনার অনুমতিতে বাড়িয়ে খোঁজা হচ্ছে: {what}",
+  "@broadenedNow": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "nobodyStoppedBody": "এবার কাউকে পাওয়া যায়নি। চাইলে আবার খুঁজুন।",
+  "searchAgain": "আবার খুঁজুন",
+  "calling": "কল করা হচ্ছে",
+  "cancelCall": "কল বাতিল করুন",
+  "notCounsellor": "অন্যজন আপনার মতোই সাধারণ মানুষ, প্রশিক্ষিত কাউন্সেলর নন।",
+  "incomingCall": "কল আসছে",
+  "incomingFun": "হাসি-মজা করতে চান",
+  "incomingAdda": "আড্ডা দিতে চান",
+  "incomingHeart": "মনের কথা বলতে চান",
+  "incomingSad": "মন খারাপের কথা বলতে চান",
+  "incomingLonely": "একা বোধ করছেন, কথা বলতে চান",
+  "incomingAny": "কথা বলতে চান",
+  "incomingSocialTake": "সামাজিক পরামর্শ চান",
+  "incomingFamilyTake": "পারিবারিক পরামর্শ চান",
+  "callerWillTalk": "অন্যজন বলবেন, আপনি শুনবেন",
+  "callerWillListen": "অন্যজন শুনবেন, আপনি বলবেন",
+  "callerWillBoth": "দুজনেই কথা বলবেন",
+  "incomingCost": "ধরলে {minutes} মিনিটে দুজনেরই {amount} করে লাগবে। আপনার ফোন নম্বর কেউ দেখবে না।",
+  "@incomingCost": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "incomingMinutes": "আপনার টাকায় প্রায় {minutes} মিনিট কথা বলা যাবে।",
+  "@incomingMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "decline": "কেটে দিন",
+  "answer": "ধরুন",
+  "secondsLeft": "আর {seconds} সেকেন্ড",
+  "@secondsLeft": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "yourCost": "আপনার খরচ",
+  "warningTwoMinutes": "আর 2 মিনিটের কম কথা বলা যাবে",
+  "warningThirtySeconds": "আর 30 সেকেন্ডের কম বাকি",
+  "callsPaused": "আপনার কল এখন সাময়িক বন্ধ আছে",
+  "breakReminder": "অনেকক্ষণ কথা হচ্ছে। চাইলে একটু বিরতি নিন। যেকোনো সময় কল শেষ করা যায়।",
+  "micOn": "মাইক চালু",
+  "micOff": "মাইক বন্ধ",
+  "speaker": "স্পিকার",
+  "report": "রিপোর্ট",
+  "endCall": "কল শেষ করুন",
+  "callOver": "কথা শেষ হলো",
+  "peerCost": "{name}, খরচ",
+  "@peerCost": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "balanceLeft": "আপনার বাকি টাকা",
+  "settling": "হিসাব হচ্ছে…",
+  "moneyEnded": "আপনার টাকা বা আজকের খরচের সীমা শেষ, তাই কল শেষ হয়েছে।",
+  "howWasIt": "কেমন লাগল?",
+  "howAreYouNow": "এখন কেমন লাগছে?",
+  "ratingGood": "ভালো",
+  "ratingOkay": "মোটামুটি",
+  "ratingBad": "ভালো নয়",
+  "talkToSomeone": "কারও সাহায্য চাইলে এখানে দেখুন",
+  "talkAgain": "আবার কথা বলতে চাই",
+  "talkAgainOn": "আবার কথা বলতে চেয়েছেন",
+  "talkAgainHint": "দুজনে চাইলে তবেই জানা যাবে",
+  "ok": "ঠিক আছে",
+  "hadProblem": "কলে সমস্যা হয়েছে?",
+  "history": "ইতিহাস",
+  "historyNote": "শুধু সময় আর খরচ থাকে। কথা রেকর্ড হয় না।",
+  "historyEmpty": "এখনো কোনো কল হয়নি।",
+  "historyHeartHint": "হৃদয়ে চাপ দিলে পছন্দে থাকবে",
+  "addFavourite": "পছন্দে রাখুন",
+  "removeFavourite": "পছন্দ থেকে সরান",
+  "navHome": "হোম",
+  "navFavourites": "পছন্দ",
+  "favouritesTitle": "পছন্দের মানুষ",
+  "mutualNote": "আপনারা দুজনেই আবার কথা বলতে চান।",
+  "call": "কল করুন",
+  "waitingTitle": "উত্তরের অপেক্ষায়",
+  "waitingEmpty": "এখন কেউ নেই। কথা শেষে বা ইতিহাস থেকে কাউকে পছন্দ করলে এখানে আসবে।",
+  "remove": "সরান",
+  "wallet": "ওয়ালেট",
+  "yourMoney": "আপনার টাকা",
+  "minutesOfTalk": "প্রায় {minutes} মিনিট কথা বলা যাবে",
+  "@minutesOfTalk": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "addAmount": "{amount} যোগ করুন",
+  "@addAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "testMoney": "এটা টেস্টের টাকা, আসল টাকা নয়।",
+  "topUpWorking": "টাকা যোগ হচ্ছে…",
+  "dailyLimit": "দিনে সর্বোচ্চ খরচ",
+  "transactions": "লেনদেন",
+  "transactionsEmpty": "এখনো কোনো লেনদেন হয়নি।",
+  "moneyAdded": "টাকা যোগ",
+  "moneyReturned": "টাকা ফেরত",
+  "moneyAdjusted": "হিসাব সংশোধন",
+  "callWith": "{name}, কল",
+  "@callWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "needMoney": "কথা বলতে আগে টাকা যোগ করুন।",
+  "creditLimit": "আজ আর টেস্টের টাকা যোগ করা যাবে না। কাল আবার পারবেন।",
+  "addFailed": "টাকা যোগ করা গেল না। একটু পরে আবার চেষ্টা করুন।",
+  "limitReached": "আজকের খরচের সীমা শেষ। চাইলে নিচে সীমা বদলান।",
+  "settings": "সেটিংস",
+  "changeName": "নাম বদলান",
+  "appLanguage": "অ্যাপের ভাষা",
+  "appLanguageHint": "কথা বলার ভাষা আলাদা থাকে",
+  "callsToTake": "কোন কল নেবেন?",
+  "takeCalls": "কল নেব",
+  "takeCallsHint": "বন্ধ থাকলে কেউ কল করতে পারবে না",
+  "takeSad": "মন খারাপের কল",
+  "takeSadHint": "আমি কারও কষ্টের কথা মন দিয়ে শুনতে রাজি",
+  "takeLonely": "একা লাগার কল",
+  "takeLonelyHint": "আমি কারও পাশে থাকতে রাজি",
+  "takeAdvice": "পরামর্শ চেয়ে আসা কল",
+  "takeAdviceHint": "নিজে চালু না করলে আসবে না",
+  "searchChoices": "কেমন মানুষ খুঁজছেন",
+  "blockedPeople": "ব্লক করা মানুষ",
+  "blockedEmpty": "আপনি কাউকে ব্লক করেননি।",
+  "unblock": "ব্লক তুলুন",
+  "deleteAccount": "অ্যাকাউন্ট মুছুন",
+  "deleteTitle": "অ্যাকাউন্ট মুছবেন?",
+  "deleteBody": "আপনার নাম, পছন্দ আর ইতিহাস মুছে যাবে। ওয়ালেটের {balance} আর ফেরত পাবেন না।",
+  "@deleteBody": {
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
+  "keepAccount": "থাক",
+  "helpTitle": "মন খুব খারাপ লাগছে?",
+  "helpBody": "একা থাকবেন না। কল করুন, টাকা লাগবে না।",
+  "teleManas": "টেলি-মানস",
+  "teleManasHint": "বিনামূল্যে সরকারি সেবা",
+  "emergency": "জরুরি বিপদ",
+  "emergencyHint": "পুলিশ, দমকল, অ্যাম্বুলেন্স",
+  "helpAlwaysOpen": "লগইন বা টাকা না থাকলেও এই পাতা খোলে।",
+  "dialFailed": "ফোন খুলল না। নিজে {number} নম্বরে কল করুন।",
+  "@dialFailed": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "problemWith": "{name}, এই কলে কী হয়েছে?",
+  "@problemWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reasonAbuse": "গালি, হুমকি বা বিরক্ত করা",
+  "reasonMoney": "টাকা চেয়েছে",
+  "reasonFraud": "আবেগ দিয়ে প্রতারণা",
+  "reasonPrivate": "ব্যক্তিগত তথ্য চেয়েছে",
+  "reasonHarmfulAdvice": "ক্ষতিকর পরামর্শ",
+  "reasonFakeExpert": "নিজেকে ডাক্তার বা উকিল বলেছে",
+  "reasonSelfHarm": "নিজের ক্ষতি করতে পারে বলে ভয়",
+  "selfHarmNote": "কারও জীবনের ভয় থাকলে দেরি না করে 112 নম্বরে কল করুন।",
+  "sendReport": "রিপোর্ট পাঠান",
+  "reportSent": "রিপোর্ট পাঠানো হয়েছে",
+  "pickReason": "আগে একটা কারণ বাছুন",
+  "block": "ব্লক করুন",
+  "blocked": "ব্লক হয়েছে",
+  "blockNote": "ব্লক করলে আর কখনো কল মিলবে না। অন্যজন জানতে পারবেন না।",
+  "endBlockReport": "কল কেটে ব্লক ও রিপোর্ট করুন",
+  "minutes": "{count} মিনিট",
+  "@minutes": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "seconds": "{count} সেকেন্ড",
+  "@seconds": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "today": "আজ",
+  "yesterday": "গতকাল",
+  "daysAgo": "{count} দিন আগে",
+  "@daysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "noConnection": "সার্ভারে পৌঁছানো যাচ্ছে না। ইন্টারনেট দেখে নিন।",
+  "voiceNotReady": "পরীক্ষামূলক কল: এখনো আওয়াজ যায় না, টাকাও কাটে না।",
+  "voiceConnecting": "সংযোগ হচ্ছে…",
+  "voiceReconnecting": "সংযোগ দুর্বল। আবার চেষ্টা চলছে…",
+  "voiceFailed": "আওয়াজ জোড়া লাগছে না। কল কেটে আবার চেষ্টা করুন।",
+  "voiceMicDenied": "মাইক্রোফোনের অনুমতি নেই। ফোনের Settings থেকে অনুমতি দিন।",
+  "testCallFree": "পরীক্ষামূলক কল: টাকা কাটে না।",
+  "testMoneyNote": "টেস্টের টাকা কাটছে, আসল টাকা নয়।",
+  "favouriteNotFree": "এখন কথা বলা যাচ্ছে না। পরে আবার চেষ্টা করুন।",
+  "callGone": "কলটা আর নেই।",
+  "stateFree": "এখন ফাঁকা",
+  "stateBusy": "এখন ব্যস্ত",
+  "yourGender": "আপনি",
+  "yourGenderHint": "না বললেও চলবে। শুধু মানুষ মেলাতে লাগে, কাউকে দেখানো হয় না।",
+  "genderFemale": "মহিলা",
+  "genderMale": "পুরুষ",
+  "genderUnspecified": "বলব না",
+  "takeOffers": "পরামর্শ দিতে চান এমন মানুষের কল",
+  "takeOffersHint": "আমি সামাজিক বা পারিবারিক পরামর্শ শুনতে রাজি",
+  "incomingSocialGive": "সামাজিক বিষয়ে পরামর্শ দিতে চান",
+  "incomingFamilyGive": "পারিবারিক বিষয়ে পরামর্শ দিতে চান"
+}

@@ -1,0 +1,276 @@
+import 'dart:async';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../models.dart';
+import 'account_parser.dart';
+import 'backend.dart';
+import 'calling.dart';
+import 'matching.dart';
+
+/// The real server: Supabase. Every call goes to a database function that
+/// checks who is asking (see supabase/migrations). The anon key in the app is
+/// public by design; what protects the data is the database's own rules.
+///
+/// People sign in with Supabase's anonymous sign-in, so no phone number or
+/// email exists anywhere. The session is kept on the phone. If the app is
+/// uninstalled or its data is cleared, the account cannot be reached again
+/// until passkeys and recovery codes (decision D2) are built.
+class SupabaseBackend implements Backend, MatchingApi, CallLineApi {
+  SupabaseBackend(this._client);
+
+  final SupabaseClient _client;
+
+  /// A phone with a bad connection must not leave the app waiting for ever.
+  static const _patience = Duration(seconds: 20);
+
+  @override
+  bool get isRemote => true;
+
+  @override
+  AccountSnapshot? get preview => null;
+
+  @override
+  MatchingApi get matching => this;
+
+  /// Turns every failure into a [BackendException] the screens understand.
+  Future<T> _run<T>(Future<T> Function() body) async {
+    try {
+      return await body().timeout(_patience);
+    } on BackendException {
+      rethrow;
+    } on AuthRetryableFetchException catch (e) {
+      throw BackendException(BackendProblem.offline, e.message);
+    } on AuthException catch (e) {
+      throw BackendException(BackendProblem.signInFailed, e.message);
+    } on PostgrestException catch (e) {
+      throw BackendException(BackendProblem.rejected, e.message);
+    } catch (e) {
+      // No connection, a timeout, or a reply that could not be read.
+      throw BackendException(BackendProblem.offline, '$e');
+    }
+  }
+
+  Future<AccountSnapshot?> _load() async {
+    final results = await Future.wait<dynamic>([
+      _client.rpc('my_account'),
+      _client.rpc('my_calls'),
+      _client.rpc('my_wallet_entries'),
+      _client.rpc('my_blocks'),
+      _client.rpc('my_favourites'),
+    ]);
+    return parseAccount(
+      account: Map<String, dynamic>.from(results[0] as Map),
+      calls: results[1] as List<dynamic>,
+      walletEntries: results[2] as List<dynamic>,
+      blocked: results[3] as List<dynamic>,
+      favourites: results[4] as List<dynamic>,
+    );
+  }
+
+  @override
+  Future<AccountSnapshot?> restore() => _run(() async {
+    // No saved sign-in means a new person. A failed lookup is never answered
+    // by signing out: the sign-in is the only key to an anonymous account.
+    if (_client.auth.currentSession == null) return null;
+    return _load();
+  });
+
+  @override
+  Future<AccountSnapshot> createAccount(SetupRequest request) => _run(() async {
+    final band = request.age.band;
+    if (band == null) {
+      throw const BackendException(BackendProblem.rejected, 'no age range');
+    }
+    if (_client.auth.currentSession == null) {
+      await _client.auth.signInAnonymously();
+    }
+    // Safe to repeat: the server ignores a second call for the same person.
+    await _client.rpc(
+      'create_profile',
+      params: {
+        'p_display_name': request.name,
+        'p_age_band': band,
+        'p_adult': true,
+        'p_terms_version': request.terms,
+        'p_app_language': appLanguageCode(request.language),
+      },
+    );
+    final snapshot = await _load();
+    if (snapshot == null) {
+      throw const BackendException(BackendProblem.rejected, 'no profile');
+    }
+    return snapshot;
+  });
+
+  @override
+  Future<void> updateProfile({required String name, AgeRange? age}) => _run(
+    () => _client.rpc(
+      'update_profile',
+      params: {'p_display_name': name, 'p_age_band': age?.band},
+    ),
+  );
+
+  @override
+  Future<void> savePreferences(ServerPreferences preferences) => _run(
+    () => _client.rpc(
+      'set_match_preferences',
+      params: {
+        'p_languages': [for (final l in preferences.languages) l.name],
+        'p_talk_role': preferences.role.name,
+        'p_accepted_moods': [for (final m in preferences.acceptedMoods) m.name],
+        'p_advice_gives': [for (final t in preferences.adviceGives) t.name],
+        'p_advice_takes': [for (final t in preferences.adviceTakes) t.name],
+        'p_gender': preferences.gender.name,
+      },
+    ),
+  );
+
+  @override
+  Future<void> saveAppLanguage(AppLanguage language) => _run(
+    () => _client.rpc(
+      'update_profile',
+      params: {'p_app_language': appLanguageCode(language)},
+    ),
+  );
+
+  @override
+  Future<void> setFavourite(Peer peer, {required bool on}) => _run(
+    () => _client.rpc(
+      'set_favourite',
+      params: {'target': peer.id, 'on_list': on},
+    ),
+  );
+
+  @override
+  Future<void> setBlocked(Peer peer, {required bool blocked}) => _run(
+    () => _client.rpc(
+      blocked ? 'block_user' : 'unblock_user',
+      params: {'target': peer.id},
+    ),
+  );
+
+  @override
+  Future<void> report(Peer peer, ReportReason reason, {String? callId}) => _run(
+    () => _client.rpc(
+      'report_user',
+      params: {
+        'target': peer.id,
+        'category': reportCategory(reason),
+        'call': callId,
+      },
+    ),
+  );
+
+  @override
+  Future<void> setDailyLimit(int paise) =>
+      _run(() => _client.rpc('set_daily_limit', params: {'p_paise': paise}));
+
+  @override
+  Future<void> addTestCredit(int paise, {required String requestId}) => _run(
+    () => _client.rpc(
+      'add_test_credit',
+      params: {'p_paise': paise, 'p_request': requestId},
+    ),
+  );
+
+  @override
+  Future<void> deleteAccount() => _run(() async {
+    await _client.rpc('delete_my_account');
+    await _client.auth.signOut();
+  });
+
+  // --------------------------------------------------------------- Matching
+
+  @override
+  Future<LiveState> sync() => _run(() async {
+    final reply = await _client.rpc<dynamic>('sync_matching');
+    return parseLive(Map<String, dynamic>.from(reply as Map));
+  });
+
+  @override
+  Future<void> setOnline(bool online) =>
+      _run(() => _client.rpc('set_presence', params: {'go_online': online}));
+
+  @override
+  Future<void> startSearch(MatchRequest request) =>
+      _run(() => _client.rpc('start_search', params: searchParams(request)));
+
+  @override
+  Future<void> cancelSearch() => _run(() => _client.rpc('cancel_search'));
+
+  @override
+  Future<bool> callFavourite(Peer peer) => _run(() async {
+    final id = await _client.rpc<dynamic>(
+      'call_favourite',
+      params: {'target': peer.id},
+    );
+    return id != null;
+  });
+
+  @override
+  Future<bool> respond(String requestId, {required bool accept}) =>
+      _run(() async {
+        final call = await _client.rpc<dynamic>(
+          'respond_to_request',
+          params: {'req': requestId, 'accept': accept},
+        );
+        return call != null;
+      });
+
+  @override
+  Future<void> endCall(String callId) =>
+      _run(() => _client.rpc('end_call', params: {'call': callId}));
+
+  @override
+  Future<Map<String, PeerState>> favouriteStates() => _run(() async {
+    final rows = await _client.rpc<dynamic>('my_favourite_states');
+    return parsePeerStates(rows as List<dynamic>);
+  });
+
+  @override
+  Future<void> registerPush(String token) => _run(
+    () => _client.rpc('register_push_device', params: {'p_token': token}),
+  );
+
+  // ------------------------------------------------------------------ Voice
+
+  @override
+  Future<IceConfig> iceServers(String callId) => _run(() async {
+    final reply = await _client.rpc<dynamic>(
+      'ice_servers',
+      params: {'call': callId},
+    );
+    return parseIceConfig(Map<String, dynamic>.from(reply as Map));
+  });
+
+  @override
+  Future<void> sendSignal(String callId, OutgoingSignal signal) => _run(
+    () => _client.rpc(
+      'send_signal',
+      params: {
+        'call': callId,
+        'kind': signal.kind.name,
+        'payload': signal.payload,
+      },
+    ),
+  );
+
+  @override
+  Future<List<Signal>> pollSignals(String callId, {required int after}) =>
+      _run(() async {
+        final rows = await _client.rpc<dynamic>(
+          'poll_signals',
+          params: {'call': callId, 'after_id': after},
+        );
+        return parseSignals(rows as List<dynamic>);
+      });
+
+  @override
+  Future<void> reportMedia(String callId, MediaState state) => _run(
+    () => _client.rpc(
+      'report_media',
+      params: {'call': callId, 'state': state.name},
+    ),
+  );
+}

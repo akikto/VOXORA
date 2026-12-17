@@ -1,0 +1,169 @@
+import 'dart:async';
+
+import '../data/backend.dart' show BackendException;
+import '../data/calling.dart';
+import '../models.dart' show BackendProblem;
+import 'call_audio.dart';
+
+/// Runs the sound of one call: fetches the TURN servers, starts [audio], hands
+/// the messages between the two phones, and tells the server what this phone
+/// hears. It has no timers of its own. [tick] is called once a second.
+///
+/// Anything that fails because of the network is tried again on the next tick.
+class CallSession {
+  CallSession({
+    required this.callId,
+    required this.isCaller,
+    required this.line,
+    required this.audio,
+    this.onState,
+    this.onProblem,
+  }) {
+    audio
+      ..onState = _heard
+      ..onSignal = _queue
+      ..onProblem = (problem) {
+        if (!_closed) onProblem?.call(problem);
+      };
+  }
+
+  final String callId;
+  final bool isCaller;
+  final CallLineApi line;
+  final CallAudio audio;
+  final void Function(MediaState state)? onState;
+  final void Function(VoiceProblem problem)? onProblem;
+
+  MediaState state = MediaState.connecting;
+
+  bool _closed = false;
+  bool _ready = false;
+  bool _polling = false;
+  bool _sending = false;
+  bool _reporting = false;
+  MediaState? _reported;
+  int _lastSignal = 0;
+  final List<OutgoingSignal> _outbox = [];
+
+  Future<void> start() async {
+    try {
+      final ice = await line.iceServers(callId);
+      if (_closed) return;
+      await audio.start(isCaller: isCaller, ice: ice);
+    } on BackendException {
+      _fail();
+      return;
+    } catch (_) {
+      _fail();
+      return;
+    }
+    _ready = true;
+    unawaited(_report());
+  }
+
+  void _fail() {
+    onProblem?.call(VoiceProblem.other);
+    _heard(MediaState.failed);
+  }
+
+  void _heard(MediaState next) {
+    if (_closed || next == state) return;
+    state = next;
+    onState?.call(next);
+    unawaited(_report());
+  }
+
+  /// Tells the server what this phone hears, until it has the latest.
+  Future<void> _report() async {
+    if (_reporting || _closed) return;
+    _reporting = true;
+    try {
+      while (!_closed && _reported != state) {
+        final sending = state;
+        try {
+          await line.reportMedia(callId, sending);
+          _reported = sending;
+        } on BackendException {
+          return; // Tried again on a later tick.
+        }
+      }
+    } finally {
+      _reporting = false;
+    }
+  }
+
+  void _queue(OutgoingSignal signal) {
+    if (_closed) return;
+    _outbox.add(signal);
+    unawaited(_flush());
+  }
+
+  /// Sends the waiting messages in order. A message the network could not
+  /// carry stays; one the server refused is dropped, since it never will take it.
+  Future<void> _flush() async {
+    if (_sending) return;
+    _sending = true;
+    try {
+      while (!_closed && _outbox.isNotEmpty) {
+        try {
+          await line.sendSignal(callId, _outbox.first);
+        } on BackendException catch (e) {
+          if (e.problem == BackendProblem.offline) return;
+        }
+        if (_outbox.isNotEmpty) _outbox.removeAt(0);
+      }
+    } finally {
+      _sending = false;
+    }
+  }
+
+  /// Once a second: gives the other phone's messages to the sound, and sends
+  /// whatever could not be sent before.
+  Future<void> tick() async {
+    if (_closed || !_ready) return;
+    unawaited(_flush());
+    if (_reported != state) unawaited(_report());
+    if (_polling) return;
+    _polling = true;
+    try {
+      final signals = await line.pollSignals(callId, after: _lastSignal);
+      for (final signal in signals) {
+        if (_closed) return;
+        if (signal.id > _lastSignal) _lastSignal = signal.id;
+        try {
+          await audio.receive(signal);
+        } catch (_) {
+          // A message the sound cannot use is skipped.
+        }
+      }
+    } on BackendException {
+      // Asked again on the next second.
+    } finally {
+      _polling = false;
+    }
+  }
+
+  void setMuted(bool muted) {
+    if (!_closed) audio.setMuted(muted);
+  }
+
+  Future<void> setSpeaker({required bool on}) async {
+    if (_closed) return;
+    try {
+      await audio.setSpeaker(on: on);
+    } catch (_) {
+      // The phone refused to change the speaker. The call goes on.
+    }
+  }
+
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    _outbox.clear();
+    try {
+      await audio.close();
+    } catch (_) {
+      // Nothing more can be done for a sound that will not close.
+    }
+  }
+}

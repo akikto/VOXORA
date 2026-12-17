@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VOXORA Admin</title>
+<style>
+  :root { --bg:#0e1020; --card:#181b33; --line:#2b3060; --ink:#f2f3ff; --soft:#a9aed6;
+          --blue:#6c8cff; --red:#ff6b81; --green:#4fd69c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, "Anek Bangla", sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:16px; }
+  h1 { font-size:22px; margin:8px 0 16px; } h2 { font-size:18px; margin:0 0 10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; margin-bottom:14px; }
+  label { display:block; color:var(--soft); font-size:14px; margin:8px 0 4px; }
+  input, select, textarea, button { font:inherit; color:var(--ink); background:#10122a; border:1px solid var(--line);
+          border-radius:12px; padding:10px 12px; width:100%; }
+  button { background:var(--blue); border:0; font-weight:600; cursor:pointer; margin-top:10px; color:#0b0d1f; }
+  button.ghost { background:transparent; border:1px solid var(--line); color:var(--ink); }
+  button.danger { background:var(--red); }
+  button:disabled { opacity:.5; }
+  .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+  .num { font-size:26px; font-weight:700; } .soft { color:var(--soft); font-size:14px; }
+  .tag { display:inline-block; padding:1px 10px; border-radius:99px; font-size:13px; border:1px solid var(--line); }
+  .urgent { border-color:var(--red); color:var(--red); }
+  .row { border-top:1px solid var(--line); padding:12px 0; } .row:first-child { border-top:0; }
+  .msg { padding:10px 12px; border-radius:12px; margin:10px 0; background:#10122a; border:1px solid var(--line); }
+  .msg.bad { border-color:var(--red); } .msg.good { border-color:var(--green); }
+  nav { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; } nav button { width:auto; margin:0; }
+  nav button.on { background:var(--blue); color:#0b0d1f; } nav button:not(.on) { background:transparent; color:var(--ink); border:1px solid var(--line); }
+  .hide { display:none; } code { word-break:break-all; }
+  @media (min-width:640px) { .grid { grid-template-columns:repeat(4,1fr); } }
+</style>
+</head>
+<body>
+<main>
+  <h1>VOXORA Admin</h1>
+  <div id="msg"></div>
+
+  <section id="connect" class="card">
+    <h2>Supabase সংযোগ</h2>
+    <p class="soft">Project URL আর <b>anon (publishable)</b> key দিন। service_role key কখনো এখানে দেবেন না।</p>
+    <label>Project URL</label><input id="url" placeholder="https://xxxx.supabase.co" autocomplete="off">
+    <label>Anon key</label><input id="key" autocomplete="off">
+    <button id="save">সংরক্ষণ</button>
+  </section>
+
+  <section id="login" class="card hide">
+    <h2>স্টাফ লগইন</h2>
+    <label>Email</label><input id="email" type="email" autocomplete="username">
+    <label>Password</label><input id="password" type="password" autocomplete="current-password">
+    <button id="signin">প্রবেশ</button>
+  </section>
+
+  <section id="mfa" class="card hide">
+    <h2>দুই ধাপের নিরাপত্তা (বাধ্যতামূলক)</h2>
+    <div id="enrollBox" class="hide">
+      <p class="soft">প্রথমবার: authenticator অ্যাপে এই secret যোগ করুন (অথবা QR স্ক্যান করুন), তারপর নিচে কোড দিন।</p>
+      <img id="qr" alt="QR" width="160" height="160"><p>Secret: <code id="secret"></code></p>
+    </div>
+    <label>৬ অঙ্কের কোড</label><input id="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+    <button id="verify">যাচাই</button>
+  </section>
+
+  <section id="app" class="hide">
+    <nav>
+      <button data-tab="dash" class="on">ড্যাশবোর্ড</button>
+      <button data-tab="reports">রিপোর্ট</button>
+      <button data-tab="people">মানুষ খুঁজুন</button>
+      <button data-tab="money">টাকা</button>
+      <button data-tab="audit">Audit log</button>
+      <button id="out">বের হন</button>
+    </nav>
+    <div id="tab-dash" class="card"></div>
+    <div id="tab-reports" class="card hide"></div>
+    <div id="tab-people" class="card hide"></div>
+    <div id="tab-money" class="card hide"></div>
+    <div id="tab-audit" class="card hide"></div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+'use strict';
+// Everything shown comes from the database and is placed with textContent,
+// never as HTML, so a hostile display name cannot run code here.
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') n.className = v; else if (k === 'on') for (const [e, f] of Object.entries(v)) n.addEventListener(e, f);
+    else n[k] = v;
+  }
+  for (const kid of kids) n.append(kid);
+  return n;
+};
+const show = (id, on) => $(id).classList.toggle('hide', !on);
+const say = (text, kind = '') => { const m = $('msg'); m.replaceChildren(); if (text) m.append(el('div', { class: 'msg ' + kind, textContent: text })); };
+const fail = (e) => say(e && e.message ? e.message : String(e), 'bad');
+
+const CATEGORY = { abuse: 'গালিগালাজ/হয়রানি', money: 'টাকা চাওয়া', fraud: 'আবেগ দিয়ে প্রতারণা', private_info: 'ব্যক্তিগত তথ্য চাওয়া',
+  harmful_advice: 'ক্ষতিকর পরামর্শ', fake_expert: 'ভুয়া বিশেষজ্ঞ', self_harm: 'আত্মক্ষতির উদ্বেগ' };
+const STATUS = { active: 'সক্রিয়', restricted: 'সীমিত', suspended: 'স্থগিত', closed: 'বন্ধ' };
+
+const ENDED = { hangup: 'কেউ কেটে দিয়েছেন', lost: 'সংযোগ হারিয়েছে', not_connected: 'আওয়াজ জোড়েনি',
+  account_paused: 'অ্যাকাউন্ট থামানো হয়েছে', no_money: 'টাকা বা দিনের সীমা শেষ' };
+const rupees = (paise) => '₹' + (Number(paise) / 100).toFixed(2);
+const clock = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+
+let db = null, staffRole = null;
+
+function connect() {
+  const url = localStorage.getItem('vx_url'), key = localStorage.getItem('vx_key');
+  if (!url || !key) { show('connect', true); return; }
+  $('url').value = url; $('key').value = key;
+  db = supabase.createClient(url, key, { auth: { persistSession: true } });
+  show('connect', false);
+  start();
+}
+
+async function start() {
+  say('');
+  const { data } = await db.auth.getSession();
+  if (!data.session) { show('login', true); show('mfa', false); show('app', false); return; }
+  show('login', false);
+  const { data: aal, error } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (error) return fail(error);
+  if (aal.currentLevel !== 'aal2') return askMfa(aal.nextLevel === 'aal2');
+  show('mfa', false);
+  enter();
+}
+
+async function askMfa(hasFactor) {
+  show('mfa', true); show('app', false);
+  show('enrollBox', !hasFactor);
+  if (!hasFactor) {
+    const { data, error } = await db.auth.mfa.enroll({ factorType: 'totp' });
+    if (error) return fail(error);
+    $('qr').src = data.totp.qr_code; $('secret').textContent = data.totp.secret;
+    $('mfa').dataset.factor = data.id;
+  }
+}
+
+async function verify() {
+  try {
+    let factorId = $('mfa').dataset.factor;
+    if (!factorId) {
+      const { data, error } = await db.auth.mfa.listFactors();
+      if (error) throw error;
+      factorId = data.totp.find((f) => f.status === 'verified')?.id;
+    }
+    const { error } = await db.auth.mfa.challengeAndVerify({ factorId, code: $('code').value.trim() });
+    if (error) throw error;
+    $('code').value = ''; delete $('mfa').dataset.factor;
+    start();
+  } catch (e) { fail(e); }
+}
+
+async function enter() {
+  // Ask the database whether this person is staff. A refusal is a normal answer.
+  const { data, error } = await db.rpc('admin_dashboard');
+  if (error) { show('app', false); return fail({ message: 'এই অ্যাকাউন্ট স্টাফ নয়, অথবা অনুমতি নেই।' }); }
+  const sup = await db.rpc('admin_audit_log', { max_rows: 1 });
+  staffRole = sup.error ? 'moderator' : 'super_admin';
+  show('app', true);
+  paintDash(data);
+}
+
+function paintDash(d) {
+  const box = $('tab-dash'); box.replaceChildren(el('h2', { textContent: 'এক নজরে' }));
+  const cell = (label, v) => el('div', {}, el('div', { class: 'num', textContent: String(v) }), el('div', { class: 'soft', textContent: label }));
+  box.append(el('div', { class: 'grid' },
+    cell('সক্রিয় অ্যাকাউন্ট', d.accounts_active), cell('সীমিত', d.accounts_restricted),
+    cell('স্থগিত', d.accounts_suspended), cell('বন্ধ', d.accounts_closed),
+    cell('চলমান কল', d.calls_in_progress), cell('খোলা রিপোর্ট', d.reports_open),
+    cell('জরুরি রিপোর্ট', d.reports_urgent)));
+  box.append(el('p', { class: 'soft', textContent: 'কলের অডিও বা ব্যক্তিগত কথা এখানে কখনো দেখা যায় না।' }));
+}
+
+async function loadReports() {
+  const box = $('tab-reports'); box.replaceChildren(el('h2', { textContent: 'খোলা রিপোর্ট' }));
+  const { data, error } = await db.rpc('admin_list_reports', { only_status: 'open', max_rows: 50 });
+  if (error) return fail(error);
+  if (!data.length) box.append(el('p', { class: 'soft', textContent: 'কোনো খোলা রিপোর্ট নেই।' }));
+  for (const r of data) {
+    const reason = el('input', { placeholder: 'কারণ লিখুন (কমপক্ষে ৫ অক্ষর)' });
+    const done = (outcome) => async () => {
+      const { error: e } = await db.rpc('admin_resolve_report', { report: r.id, outcome, reason: reason.value });
+      if (e) return fail(e);
+      say('রিপোর্ট বন্ধ হয়েছে, audit log-এ লেখা হয়েছে।', 'good'); loadReports();
+    };
+    box.append(el('div', { class: 'row' },
+      el('div', {}, el('span', { class: 'tag' + (r.priority === 'urgent' ? ' urgent' : ''), textContent: (r.priority === 'urgent' ? 'জরুরি · ' : '') + (CATEGORY[r.category] || r.category) })),
+      el('p', { textContent: `${r.reported_name} (${STATUS[r.reported_status] || r.reported_status}) · এঁর নামে মোট ${r.reports_about_them}টা রিপোর্ট` }),
+      el('p', { class: 'soft', textContent: r.description || 'বিবরণ নেই' }),
+      el('p', { class: 'soft', textContent: 'ID: ' + r.reported_id }),
+      reason,
+      el('button', { textContent: 'ব্যবস্থা নেওয়া হয়েছে', on: { click: done('actioned') } }),
+      el('button', { class: 'ghost', textContent: 'বাতিল', on: { click: done('dismissed') } })));
+  }
+}
+
+function paintPeople() {
+  const box = $('tab-people'); box.replaceChildren(el('h2', { textContent: 'মানুষ খুঁজুন' }));
+  const q = el('input', { placeholder: 'নাম (কমপক্ষে ২ অক্ষর) বা ID' });
+  const out = el('div');
+  box.append(q, el('button', { textContent: 'খুঁজুন', on: { click: async () => {
+    const { data, error } = await db.rpc('admin_find_users', { q: q.value });
+    if (error) return fail(error);
+    out.replaceChildren();
+    if (!data.length) out.append(el('p', { class: 'soft', textContent: 'কাউকে পাওয়া যায়নি।' }));
+    for (const p of data) {
+      const status = el('select');
+      for (const s of Object.keys(STATUS)) status.append(el('option', { value: s, textContent: STATUS[s], selected: s === p.status }));
+      const reason = el('input', { placeholder: 'কারণ লিখুন (কমপক্ষে ৫ অক্ষর)' });
+      out.append(el('div', { class: 'row' },
+        el('div', { textContent: `${p.display_name} · ${STATUS[p.status]} · ${p.report_count}টা রিপোর্ট` }),
+        el('div', { class: 'soft', textContent: 'ID: ' + p.id }), status, reason,
+        el('button', { class: 'danger', textContent: 'অবস্থা বদলান', on: { click: async () => {
+          if (status.value === 'closed' && !confirm('অ্যাকাউন্ট বন্ধ করলে আর ফেরানো যাবে না। নিশ্চিত?')) return;
+          const { error: e } = await db.rpc('admin_set_user_status', { target: p.id, new_status: status.value, reason: reason.value });
+          if (e) return fail(e);
+          say('অবস্থা বদলেছে, audit log-এ লেখা হয়েছে।', 'good');
+        } } }),
+        ...(staffRole === 'super_admin' ? [chargesOf(p.id)] : [])));
+    }
+  } } }), out);
+}
+
+// What one person's latest calls cost, with a refund for each. The database
+// gives neither the other person's name nor what the call was about.
+function chargesOf(person) {
+  const box = el('div');
+  const load = async () => {
+    const { data, error } = await db.rpc('admin_user_charges', { target: person, max_rows: 20 });
+    if (error) return fail(error);
+    box.replaceChildren();
+    if (!data.length) box.append(el('p', { class: 'soft', textContent: 'কোনো কলের হিসাব নেই।' }));
+    for (const c of data) {
+      const row = el('div', { class: 'row' },
+        el('div', { textContent: `${new Date(c.started_at).toLocaleString('bn-BD')} · ${clock(c.connected_seconds)} · ${rupees(c.charge_paise)}` }),
+        el('div', { class: 'soft', textContent: ENDED[c.end_reason] || c.end_reason || '' }));
+      if (c.refunded_paise > 0) row.append(el('span', { class: 'tag', textContent: 'ফেরত দেওয়া হয়েছে ' + rupees(c.refunded_paise) }));
+      else if (c.charge_paise > 0) {
+        const reason = el('input', { placeholder: 'ফেরতের কারণ (কমপক্ষে ৫ অক্ষর)' });
+        row.append(reason, el('button', { class: 'ghost', textContent: rupees(c.charge_paise) + ' ফেরত দিন', on: { click: async () => {
+          const { data: back, error: e } = await db.rpc('admin_refund_call', { call: c.call_id, target: person, reason: reason.value });
+          if (e) return fail(e);
+          say(rupees(back) + ' ফেরত গেছে, audit log-এ লেখা হয়েছে।', 'good'); load();
+        } } }));
+      }
+      box.append(row);
+    }
+  };
+  return el('div', {}, el('button', { class: 'ghost', textContent: 'কলের খরচ দেখুন', on: { click: load } }), box);
+}
+
+async function loadMoney() {
+  const box = $('tab-money'); box.replaceChildren(el('h2', { textContent: 'টাকা (শুধু টেস্ট)' }));
+  const { data: d, error } = await db.rpc('admin_billing');
+  if (error) return box.append(el('p', { class: 'soft', textContent: 'শুধু super admin দেখতে পারেন।' }));
+  const cell = (label, v) => el('div', {}, el('div', { class: 'num', textContent: v }), el('div', { class: 'soft', textContent: label }));
+  box.append(el('div', { class: 'grid' },
+    cell('এখনকার দাম, প্রতি জন', `${rupees(d.rate.paise)} / ${d.rate.minutes} মিনিট`),
+    cell('আজ শেষ হওয়া কল', String(d.calls_today)), cell('আজ কথার সময়', clock(d.seconds_today)),
+    cell('আজ কাটা', rupees(d.charged_today_paise)), cell('সব ওয়ালেটে মোট', rupees(d.wallets_total_paise))));
+  box.append(el('div', { class: 'msg ' + (d.problems.length ? 'bad' : 'good'),
+    textContent: d.problems.length ? 'হিসাবে গরমিল আছে, নিচে দেখুন।' : 'সব ওয়ালেট, লেনদেন আর কলের হিসাব মিলছে।' }));
+  for (const p of d.problems) box.append(el('div', { class: 'row soft', textContent: `${p.what}: ${p.id}` }));
+  for (const n of d.next_rates) box.append(el('p', { class: 'soft',
+    textContent: `${new Date(n.from).toLocaleString('bn-BD')} থেকে: ${rupees(n.paise)} / ${n.minutes} মিনিট` }));
+
+  const amount = el('input', { type: 'number', min: '0.01', step: '0.01', value: String(d.rate.paise / 100) });
+  const minutes = el('input', { type: 'number', min: '1', max: '60', step: '1', value: String(d.rate.minutes) });
+  const from = el('input', { type: 'datetime-local' });
+  const reason = el('input', { placeholder: 'কারণ লিখুন (কমপক্ষে ৫ অক্ষর)' });
+  box.append(el('h2', { textContent: 'নতুন দাম' }),
+    el('p', { class: 'soft', textContent: 'চলমান কল পুরোনো দামেই শেষ হয়। পুরোনো দাম মোছা বা বদলানো যায় না।' }),
+    el('label', { textContent: 'প্রতি জনের টাকা' }), amount, el('label', { textContent: 'কত মিনিটে' }), minutes,
+    el('label', { textContent: 'কবে থেকে (ফাঁকা মানে এখনই)' }), from, el('label', { textContent: 'কারণ' }), reason,
+    el('button', { textContent: 'দাম বদলান', on: { click: async () => {
+      const paise = Math.round(Number(amount.value) * 100), m = Number(minutes.value);
+      if (!confirm(`নতুন দাম: প্রতি জনের ${rupees(paise)}, ${m} মিনিটে। ঠিক আছে?`)) return;
+      const { error: e } = await db.rpc('admin_set_call_rate', { p_paise: paise, p_minutes: m, reason: reason.value,
+        p_starts_at: from.value ? new Date(from.value).toISOString() : null });
+      if (e) return fail(e);
+      say('নতুন দাম জমা হয়েছে, audit log-এ লেখা হয়েছে।', 'good'); loadMoney();
+    } } }));
+}
+
+async function loadAudit() {
+  const box = $('tab-audit'); box.replaceChildren(el('h2', { textContent: 'Audit log' }));
+  const { data, error } = await db.rpc('admin_audit_log', { max_rows: 100 });
+  if (error) return box.append(el('p', { class: 'soft', textContent: 'শুধু super admin দেখতে পারেন।' }));
+  box.append(el('button', { class: 'ghost', textContent: 'শৃঙ্খল যাচাই করুন', on: { click: async () => {
+    const { data: ok, error: e } = await db.rpc('verify_audit_chain');
+    if (e) return fail(e);
+    say(ok ? 'Audit log অক্ষত আছে।' : 'সাবধান: audit log-এ পরিবর্তনের চিহ্ন পাওয়া গেছে!', ok ? 'good' : 'bad');
+  } } }));
+  for (const a of data) box.append(el('div', { class: 'row' },
+    el('div', { textContent: `#${a.id} · ${a.action} · ${a.target_type} ${a.target_id}` }),
+    el('div', { class: 'soft', textContent: new Date(a.created_at).toLocaleString('bn-BD') + ' · ' + a.reason }),
+    el('div', { class: 'soft', textContent: JSON.stringify(a.details) })));
+}
+
+const TABS = { dash: async () => { const { data, error } = await db.rpc('admin_dashboard'); error ? fail(error) : paintDash(data); },
+  reports: loadReports, people: paintPeople, money: loadMoney, audit: loadAudit };
+document.querySelectorAll('nav [data-tab]').forEach((b) => b.addEventListener('click', () => {
+  say('');
+  document.querySelectorAll('nav [data-tab]').forEach((x) => x.classList.toggle('on', x === b));
+  for (const t of Object.keys(TABS)) show('tab-' + t, t === b.dataset.tab);
+  TABS[b.dataset.tab]();
+}));
+
+$('save').addEventListener('click', () => {
+  const u = $('url').value.trim(), k = $('key').value.trim();
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(u)) return fail({ message: 'URL ঠিক নয়। উদাহরণ: https://xxxx.supabase.co' });
+  if (!k) return fail({ message: 'Anon key দিন।' });
+  localStorage.setItem('vx_url', u); localStorage.setItem('vx_key', k); connect();
+});
+$('signin').addEventListener('click', async () => {
+  const { error } = await db.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value });
+  if (error) return fail(error);
+  $('password').value = ''; start();
+});
+$('verify').addEventListener('click', verify);
+$('out').addEventListener('click', async () => { await db.auth.signOut(); start(); });
+connect();
+</script>
+</body>
+</html>

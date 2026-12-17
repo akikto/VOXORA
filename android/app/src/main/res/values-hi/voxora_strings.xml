@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Name of the notification channel in the phone settings. -->
+    <string name="incoming_calls_channel">आने वाली कॉल</string>
+</resources>
