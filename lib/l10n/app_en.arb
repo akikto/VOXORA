@@ -227,6 +227,8 @@
   "detailsHint": "Send this text when asking for help. It holds none of your personal details.",
   "voiceNotReady": "Test call: there is no sound yet, and nothing is charged.",
   "voiceConnecting": "Connecting…",
+  "callOngoing": "Call in progress",
+  "callOngoingHint": "Tap here to go back to the call",
   "voiceReconnecting": "The connection is weak. Trying again…",
   "voiceFailed": "The sound will not connect. End the call and try again.",
   "voiceMicDenied": "The microphone is not allowed. Turn it on in your phone's Settings.",

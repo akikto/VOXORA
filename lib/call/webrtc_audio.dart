@@ -8,10 +8,6 @@ import 'call_audio.dart';
 /// The real sound: WebRTC, audio only, with DTLS-SRTP encryption. It never
 /// touches the network itself except through the servers it is given, and it
 /// has no camera.
-///
-/// Not done yet: a new offer when the phone changes network in the middle of
-/// a call (ICE restart), and a foreground service so the microphone keeps
-/// working with the screen off. See the README.
 class WebRtcCallAudio extends CallAudio {
   RTCPeerConnection? _pc;
   MediaStream? _mic;
@@ -19,6 +15,10 @@ class WebRtcCallAudio extends CallAudio {
   bool _remoteSet = false;
   bool _muted = false;
   bool _closed = false;
+
+  /// Counts the caller's offers. The answer carries the number back, so an
+  /// answer to an offer that has been replaced is thrown away.
+  int _round = 0;
 
   @override
   Future<void> start({required bool isCaller, required IceConfig ice}) async {
@@ -42,20 +42,9 @@ class WebRtcCallAudio extends CallAudio {
       return;
     }
     _mic = mic;
+    onMicrophone?.call();
 
-    final pc = await createPeerConnection({
-      'iceServers': [
-        for (final server in ice.servers)
-          {
-            'urls': server.urls,
-            if (server.username != null) 'username': server.username,
-            if (server.credential != null) 'credential': server.credential,
-          },
-      ],
-      // "relay" keeps both people's IP addresses from each other.
-      'iceTransportPolicy': ice.relayOnly ? 'relay' : 'all',
-      'sdpSemantics': 'unified-plan',
-    });
+    final pc = await createPeerConnection(_configuration(ice));
     _pc = pc;
 
     for (final track in mic.getAudioTracks()) {
@@ -80,16 +69,45 @@ class WebRtcCallAudio extends CallAudio {
     // A call starts at the ear, not on the loudspeaker.
     unawaited(Helper.setSpeakerphoneOn(false));
 
-    if (isCaller) {
-      final offer = await pc.createOffer({'offerToReceiveAudio': true});
-      await pc.setLocalDescription(offer);
-      onSignal?.call(
-        OutgoingSignal(SignalKind.offer, {
-          'type': offer.type,
-          'sdp': offer.sdp,
-        }),
-      );
-    }
+    if (isCaller) await _offer(pc);
+  }
+
+  Map<String, dynamic> _configuration(IceConfig ice) => {
+    'iceServers': [
+      for (final server in ice.servers)
+        {
+          'urls': server.urls,
+          if (server.username != null) 'username': server.username,
+          if (server.credential != null) 'credential': server.credential,
+        },
+    ],
+    // "relay" keeps both people's IP addresses from each other.
+    'iceTransportPolicy': ice.relayOnly ? 'relay' : 'all',
+    'sdpSemantics': 'unified-plan',
+  };
+
+  /// The message goes out before the phone starts to look for its own
+  /// addresses, so that those never reach the other phone first.
+  Future<void> _offer(RTCPeerConnection pc) async {
+    final offer = await pc.createOffer({'offerToReceiveAudio': true});
+    _round++;
+    onSignal?.call(
+      OutgoingSignal(SignalKind.offer, {
+        'type': offer.type,
+        'sdp': offer.sdp,
+        'round': _round,
+      }),
+    );
+    await pc.setLocalDescription(offer);
+  }
+
+  @override
+  Future<void> restart(IceConfig ice) async {
+    final pc = _pc;
+    if (pc == null || _closed) return;
+    await pc.setConfiguration(_configuration(ice));
+    await pc.restartIce();
+    await _offer(pc);
   }
 
   MediaState? _map(RTCPeerConnectionState state) => switch (state) {
@@ -117,14 +135,17 @@ class WebRtcCallAudio extends CallAudio {
         _remoteSet = true;
         await _drain(pc);
         final answer = await pc.createAnswer({'offerToReceiveAudio': true});
-        await pc.setLocalDescription(answer);
         onSignal?.call(
           OutgoingSignal(SignalKind.answer, {
             'type': answer.type,
             'sdp': answer.sdp,
+            'round': ?payload['round'],
           }),
         );
+        await pc.setLocalDescription(answer);
       case SignalKind.answer:
+        final round = payload['round'];
+        if (round != null && round != _round) return;
         await pc.setRemoteDescription(
           RTCSessionDescription(payload['sdp'] as String?, 'answer'),
         );

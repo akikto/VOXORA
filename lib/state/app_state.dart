@@ -129,6 +129,9 @@ class AppState extends ChangeNotifier {
   // Voice (P4)
   CallSession? _session;
 
+  /// The running call has the microphone.
+  bool microphoneOpen = false;
+
   /// What this phone hears of the other one, while a real call has sound.
   MediaState mediaState = MediaState.connecting;
   VoiceProblem? voiceProblem;
@@ -383,6 +386,10 @@ class AppState extends ChangeNotifier {
 
   /// False while a real call is still silent.
   bool get voiceReady => !backend.isRemote || hasVoice;
+
+  /// The phone should ring: a call is coming in and the app is on the screen.
+  /// While the app is hidden the notification rings instead.
+  bool get isRinging => screen == AppScreen.incoming && _foreground;
 
   /// What the call screen says about the sound.
   VoiceNotice get voiceNotice {
@@ -1385,6 +1392,7 @@ class AppState extends ChangeNotifier {
   /// The app came to the front or went to the back.
   void setForeground(bool value) {
     _foreground = value;
+    if (screen == AppScreen.incoming) notifyListeners(); // Ring or be quiet.
     if (value) wake();
   }
 
@@ -1555,6 +1563,11 @@ class AppState extends ChangeNotifier {
         voiceProblem = problem;
         notifyListeners();
       },
+      onMicrophone: () {
+        if (!identical(_session, session)) return;
+        microphoneOpen = true;
+        notifyListeners();
+      },
     );
     _session = session;
     unawaited(session.start());
@@ -1563,6 +1576,7 @@ class AppState extends ChangeNotifier {
   void _stopVoice() {
     final session = _session;
     _session = null;
+    microphoneOpen = false;
     voiceProblem = null;
     _serverConnected = false;
     if (session != null) unawaited(session.close());

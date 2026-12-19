@@ -84,7 +84,13 @@ class FakeAudio extends CallAudio {
     started = true;
     asCaller = isCaller;
     this.ice = ice;
+    onMicrophone?.call();
   }
+
+  int restarts = 0;
+
+  @override
+  Future<void> restart(IceConfig ice) async => restarts++;
 
   @override
   Future<void> receive(Signal signal) async => received.add(signal);
@@ -501,8 +507,10 @@ void main() {
       expect(state.callSeconds, before);
       expect(state.voiceNotice, VoiceNotice.reconnecting);
 
+      // The engine gave up, but the caller keeps repairing the connection, so
+      // the person is not told to hang up yet.
       audio.hear(MediaState.failed);
-      expect(state.voiceNotice, VoiceNotice.failed);
+      expect(state.voiceNotice, VoiceNotice.reconnecting);
     });
 
     test('a refused microphone is said plainly', () async {

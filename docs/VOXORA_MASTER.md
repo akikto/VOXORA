@@ -1487,6 +1487,12 @@ Agent-কে বলুন সব মান `design_system/` token হিসে�
 - 0.9.1: server "না" বললে আর ইন্টারনেটের দোষ বলা হয় না; লাইনে চাপলে কারিগরি কারণ দেখায়।
 - 0.9.2: `0007_supabase_where_rule.sql`। `sweep_matching()`-এ `WHERE` ছাড়া একটা `UPDATE` ছিল, Supabase-এর safeupdate সেটা আটকে দিত, তাই প্রতিটা poll ব্যর্থ হতো। ৫১৯টা database পরীক্ষা safeupdate চালু রেখেও পাস।
 
+**0.9.3 (কল ভরসা করার মতো করা)**
+- কল কাটা, ধরা, খোঁজা বন্ধের বোতাম সব মাপের ফোনে পর্দার নিচে স্থির (`ScreenBody.pinned`)।
+- `CallService`: স্ক্রিন বন্ধ থাকলেও মাইক্রোফোন ও কল চলে (foreground service, type microphone)। Notification-এ কারো নাম থাকে না। Play Console-এ এর ব্যাখ্যা দিতে হবে।
+- `Ringer`: অ্যাপ খোলা থাকলে ফোনের নিজের ringtone বাজে। Silent, vibrate ও do not disturb মানা হয়।
+- ICE restart: সংযোগ হারালে caller ২ সেকেন্ড পরে ও তারপর প্রতি ৬ সেকেন্ডে নতুন পথ খোঁজে, নতুন TURN password দিয়ে। `0008_reconnecting.sql`।
+
 ## 4.6 অনুমোদন
 
 D18 (পরামর্শ ফিচার) ও D19 (“একা লাগছে” mood) অনুমোদিত; উপরের তালিকায় আছে।

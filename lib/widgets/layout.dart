@@ -16,34 +16,61 @@ class ScreenBody extends StatelessWidget {
     required this.children,
     this.padding = const EdgeInsets.fromLTRB(20, 16, 20, 24),
     this.align = CrossAxisAlignment.stretch,
+    this.pinned,
   });
 
   final List<Widget> children;
   final EdgeInsets padding;
   final CrossAxisAlignment align;
 
+  /// Stays at the bottom of the screen whatever the size of the phone or the
+  /// text, for buttons a person must never have to look for, such as the one
+  /// that ends a call. Only [children] scroll.
+  final Widget? pinned;
+
   @override
   Widget build(BuildContext context) {
+    final bottom = pinned;
+    if (bottom == null) return SafeArea(child: _scrolling());
     return SafeArea(
       child: LayoutBuilder(
-        builder: (context, box) => SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: box.maxHeight,
-              minWidth: box.maxWidth,
+        builder: (context, box) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: _scrolling()),
+            // On a very small screen this part scrolls too, showing its
+            // lower end first.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: box.maxHeight * 0.7),
+              child: SingleChildScrollView(reverse: true, child: bottom),
             ),
-            child: IntrinsicHeight(
-              child: Padding(
-                padding: padding,
-                child: Column(crossAxisAlignment: align, children: children),
-              ),
-            ),
-          ),
+          ],
         ),
       ),
     );
   }
+
+  Widget _scrolling() => LayoutBuilder(
+    builder: (context, box) => SingleChildScrollView(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: box.maxHeight,
+          minWidth: box.maxWidth,
+        ),
+        child: IntrinsicHeight(
+          child: Padding(
+            padding: padding,
+            child: Column(crossAxisAlignment: align, children: children),
+          ),
+        ),
+      ),
+    ),
+  );
 }
+
+/// True on a phone with little height, where pictures make room for words.
+bool isShortScreen(BuildContext context) =>
+    MediaQuery.sizeOf(context).height < 780;
 
 /// Dark background that keeps default text white.
 class DarkBackdrop extends StatelessWidget {

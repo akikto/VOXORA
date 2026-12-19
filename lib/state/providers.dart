@@ -6,7 +6,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../call/call_audio.dart';
 import '../data/backend.dart';
+import '../l10n/l10n.dart';
 import '../models.dart';
+import '../phone/phone.dart';
+import '../phone/phone_keeper.dart';
 import '../push/push_service.dart';
 import 'app_state.dart';
 
@@ -21,6 +24,9 @@ final pushProvider = Provider<PushService?>((ref) => null);
 /// Makes the sound for one call. Null in the offline preview and the tests.
 final callAudioProvider = Provider<CallAudioFactory?>((ref) => null);
 
+/// Rings and keeps a call awake. Null in the tests.
+final phoneProvider = Provider<Phone?>((ref) => null);
+
 /// The app's state. It will be split into smaller providers when each
 /// part gets its own server endpoint.
 final appStateProvider = ChangeNotifierProvider<AppState>((ref) {
@@ -34,6 +40,20 @@ final appStateProvider = ChangeNotifierProvider<AppState>((ref) {
   if (push != null) {
     state.pushToken = push.askForToken;
     push.onIncoming = state.wake;
+  }
+  final phone = ref.watch(phoneProvider);
+  if (phone != null) {
+    final keeper = PhoneKeeper(
+      state: state,
+      phone: phone,
+      words: () {
+        final l10n = lookupAppLocalizations(
+          ref.read(appLanguageProvider).locale,
+        );
+        return (l10n.callOngoing, l10n.callOngoingHint);
+      },
+    );
+    state.addListener(keeper.update);
   }
   unawaited(state.start());
   return state;

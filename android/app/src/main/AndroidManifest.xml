@@ -12,6 +12,10 @@
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE"/>
     <!-- Lets a Bluetooth headset be used. -->
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+    <!-- Keeps a call going with the screen off. Used only during a call. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <application
         android:label="VOXORA"
         android:name="${applicationName}"
@@ -38,6 +42,11 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <service
+            android:name=".CallService"
+            android:exported="false"
+            android:foregroundServiceType="microphone"
+            android:stopWithTask="true" />
         <!-- How an incoming call looks. The channel is made in MainActivity.kt. -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"

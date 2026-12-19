@@ -19,6 +19,8 @@ class IncomingScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(appStateProvider);
     final l10n = context.l10n;
+    final short = isShortScreen(context);
+    final face = short ? 124.0 : 204.0;
     return DarkBackdrop(
       decorations: const [
         BoxDecoration(color: Color(0xFF120F66)),
@@ -49,34 +51,97 @@ class IncomingScreen extends ConsumerWidget {
         children: [
           const Align(alignment: Alignment(0, 0.3), child: VoiceWaves()),
           ScreenBody(
-            padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+            padding: EdgeInsets.fromLTRB(24, short ? 14 : 28, 24, 0),
+            pinned: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: VoxColors.ink,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 14,
+                      ),
+                      child: Text(
+                        [
+                          l10n.incomingPrice(state.rate),
+                          l10n.incomingMinutes('${state.spendableMinutes}'),
+                          if (state.subject.isAdvice) l10n.adviceNotProfessional,
+                        ].join('\n'),
+                        textAlign: TextAlign.center,
+                        style: voxText(18, line: 27),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      VoxRoundButton(
+                        icon: VoxIcon.hangUp,
+                        label: l10n.decline,
+                        size: 88,
+                        iconSize: 40,
+                        color: VoxColors.danger,
+                        labelSize: 20,
+                        onTap: state.decline,
+                      ),
+                      VoxRoundButton(
+                        icon: VoxIcon.phone,
+                        label: l10n.answer,
+                        size: 88,
+                        iconSize: 40,
+                        color: VoxColors.accept,
+                        shadows: const [
+                          BoxShadow(color: Color(0xFF2BE07C), blurRadius: 32),
+                        ],
+                        labelSize: 20,
+                        onTap: state.accept,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    l10n.secondsLeft('${state.secondsToAnswer}'),
+                    textAlign: TextAlign.center,
+                    style: voxText(17),
+                  ),
+                ],
+              ),
+            ),
             children: [
               Text(
                 l10n.incomingCall,
                 textAlign: TextAlign.center,
                 style: voxText(21, weight: FontWeight.w600),
               ),
-              const SizedBox(height: 34),
-              const Center(
+              SizedBox(height: short ? 18 : 34),
+              Center(
                 child: PulseRings(
-                  size: 204,
-                  colors: [Color(0xFF7FE9FF), Color(0xFFF08BFF)],
-                  duration: Duration(seconds: 2),
+                  size: face,
+                  colors: const [Color(0xFF7FE9FF), Color(0xFFF08BFF)],
+                  duration: const Duration(seconds: 2),
                   fromScale: 1,
                   toScale: 1.3,
                   strokeWidth: 4,
                   child: DecoratedBox(
-                    decoration: BoxDecoration(
+                    decoration: const BoxDecoration(
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(color: Color(0xFF7F9BFF), blurRadius: 60),
                       ],
                     ),
-                    child: PersonAvatar(size: 204, ringWidth: 8),
+                    child: PersonAvatar(size: face, ringWidth: 8),
                   ),
                 ),
               ),
-              const SizedBox(height: 34),
+              SizedBox(height: short ? 18 : 34),
               Semantics(
                 header: true,
                 liveRegion: true,
@@ -98,62 +163,6 @@ class IncomingScreen extends ConsumerWidget {
                 l10n.callerRole(state.incoming?.callerRole ?? TalkRole.both),
                 textAlign: TextAlign.center,
                 style: voxText(18, line: 26),
-              ),
-              const Spacer(),
-              const SizedBox(height: 24),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: VoxColors.ink,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 14,
-                  ),
-                  child: Text(
-                    [
-                      l10n.incomingPrice(state.rate),
-                      l10n.incomingMinutes('${state.spendableMinutes}'),
-                      if (state.subject.isAdvice) l10n.adviceNotProfessional,
-                    ].join('\n'),
-                    textAlign: TextAlign.center,
-                    style: voxText(18, line: 27),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  VoxRoundButton(
-                    icon: VoxIcon.hangUp,
-                    label: l10n.decline,
-                    size: 88,
-                    iconSize: 40,
-                    color: VoxColors.danger,
-                    labelSize: 20,
-                    onTap: state.decline,
-                  ),
-                  VoxRoundButton(
-                    icon: VoxIcon.phone,
-                    label: l10n.answer,
-                    size: 88,
-                    iconSize: 40,
-                    color: VoxColors.accept,
-                    shadows: const [
-                      BoxShadow(color: Color(0xFF2BE07C), blurRadius: 32),
-                    ],
-                    labelSize: 20,
-                    onTap: state.accept,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                l10n.secondsLeft('${state.secondsToAnswer}'),
-                textAlign: TextAlign.center,
-                style: voxText(17),
               ),
             ],
           ),

@@ -16,8 +16,15 @@ abstract class CallAudio {
 
   void Function(VoiceProblem problem)? onProblem;
 
+  /// The microphone may be used and is open.
+  void Function()? onMicrophone;
+
   /// Opens the microphone and, for the caller, makes the offer.
   Future<void> start({required bool isCaller, required IceConfig ice});
+
+  /// Looks for a new way to the other phone, such as after a change from Wi-Fi
+  /// to mobile data. Only the caller does this. The sound goes on if it can.
+  Future<void> restart(IceConfig ice);
 
   /// A message from the other phone.
   Future<void> receive(Signal signal);

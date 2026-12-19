@@ -19,6 +19,7 @@ class CallScreen extends ConsumerWidget {
     final state = ref.watch(appStateProvider);
     final l10n = context.l10n;
     final warning = state.callWarning;
+    final short = isShortScreen(context);
     return DarkBackdrop(
       decorations: const [
         BoxDecoration(
@@ -31,7 +32,58 @@ class CallScreen extends ConsumerWidget {
         ),
       ],
       child: ScreenBody(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.only(top: 12),
+        pinned: Padding(
+          padding: const EdgeInsets.only(top: 12, bottom: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: EvenGrid(
+                  columns: 3,
+                  children: [
+                    VoxRoundButton(
+                      icon: VoxIcon.mic,
+                      label: state.muted ? l10n.micOff : l10n.micOn,
+                      color: state.muted ? VoxColors.onDark : VoxColors.control,
+                      iconColor: state.muted ? VoxColors.ink : VoxColors.onDark,
+                      onTap: state.toggleMute,
+                    ),
+                    VoxRoundButton(
+                      icon: VoxIcon.speaker,
+                      label: l10n.speaker,
+                      selected: state.speakerOn,
+                      color: state.speakerOn
+                          ? VoxColors.onDark
+                          : VoxColors.control,
+                      iconColor: state.speakerOn
+                          ? VoxColors.ink
+                          : VoxColors.onDark,
+                      onTap: state.toggleSpeaker,
+                    ),
+                    VoxRoundButton(
+                      icon: VoxIcon.flag,
+                      label: l10n.report,
+                      onTap: state.openProblem,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                child: VoxButton(
+                  label: l10n.endCall,
+                  icon: VoxIcon.hangUp,
+                  tone: ButtonTone.danger,
+                  height: 68,
+                  onTap: state.endCall,
+                ),
+              ),
+            ],
+          ),
+        ),
         children: [
           Align(
             alignment: Alignment.centerRight,
@@ -48,7 +100,7 @@ class CallScreen extends ConsumerWidget {
               ),
             ),
           ),
-          const Center(child: PersonAvatar(size: 124, ringWidth: 5)),
+          Center(child: PersonAvatar(size: short ? 84 : 124, ringWidth: 5)),
           const SizedBox(height: 14),
           Semantics(
             header: true,
@@ -73,9 +125,9 @@ class CallScreen extends ConsumerWidget {
             formatClock(state.callSeconds),
             textAlign: TextAlign.center,
             style: voxText(
-              92,
+              short ? 72 : 92,
               weight: FontWeight.w300,
-              line: 92,
+              line: short ? 72 : 92,
             ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
           ),
           Text.rich(
@@ -110,20 +162,6 @@ class CallScreen extends ConsumerWidget {
                 ),
               ),
             ),
-          if (state.voiceReady && state.hasVoice)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 28),
-              child: Text(
-                state.callIsCharged ? l10n.testMoneyNote : l10n.testCallFree,
-                textAlign: TextAlign.center,
-                style: voxText(
-                  17,
-                  weight: FontWeight.w600,
-                  color: VoxColors.onDarkSoft,
-                  line: 24,
-                ),
-              ),
-            ),
           if (state.voiceNotice != VoiceNotice.none)
             Semantics(
               liveRegion: true,
@@ -138,6 +176,20 @@ class CallScreen extends ConsumerWidget {
                     color: const Color(0xFFFFD34D),
                     line: 25,
                   ),
+                ),
+              ),
+            ),
+          if (state.hasVoice && state.voiceNotice == VoiceNotice.none)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 28),
+              child: Text(
+                state.callIsCharged ? l10n.testMoneyNote : l10n.testCallFree,
+                textAlign: TextAlign.center,
+                style: voxText(
+                  17,
+                  weight: FontWeight.w600,
+                  color: VoxColors.onDarkSoft,
+                  line: 24,
                 ),
               ),
             ),
@@ -177,46 +229,6 @@ class CallScreen extends ConsumerWidget {
             opacity: state.muted ? 0.35 : 1,
             duration: const Duration(milliseconds: 300),
             child: const VoiceWaves(),
-          ),
-          const Spacer(),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: EvenGrid(
-              columns: 3,
-              children: [
-                VoxRoundButton(
-                  icon: VoxIcon.mic,
-                  label: state.muted ? l10n.micOff : l10n.micOn,
-                  color: state.muted ? VoxColors.onDark : VoxColors.control,
-                  iconColor: state.muted ? VoxColors.ink : VoxColors.onDark,
-                  onTap: state.toggleMute,
-                ),
-                VoxRoundButton(
-                  icon: VoxIcon.speaker,
-                  label: l10n.speaker,
-                  selected: state.speakerOn,
-                  color: state.speakerOn ? VoxColors.onDark : VoxColors.control,
-                  iconColor: state.speakerOn ? VoxColors.ink : VoxColors.onDark,
-                  onTap: state.toggleSpeaker,
-                ),
-                VoxRoundButton(
-                  icon: VoxIcon.flag,
-                  label: l10n.report,
-                  onTap: state.openProblem,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-            child: VoxButton(
-              label: l10n.endCall,
-              icon: VoxIcon.hangUp,
-              tone: ButtonTone.danger,
-              height: 68,
-              onTap: state.endCall,
-            ),
           ),
         ],
       ),

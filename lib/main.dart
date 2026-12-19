@@ -9,6 +9,7 @@ import 'call/call_audio.dart';
 import 'call/webrtc_audio.dart';
 import 'data/backend.dart';
 import 'data/supabase_backend.dart';
+import 'phone/phone.dart';
 import 'push/firebase_push.dart';
 import 'push/push_service.dart';
 import 'state/providers.dart';
@@ -52,6 +53,7 @@ Future<void> main() async {
         backendProvider.overrideWithValue(backend),
         pushProvider.overrideWithValue(push),
         callAudioProvider.overrideWithValue(audio),
+        phoneProvider.overrideWithValue(const AndroidPhone()),
       ],
       child: const VoxoraApp(),
     ),

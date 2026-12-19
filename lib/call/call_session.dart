@@ -18,11 +18,16 @@ class CallSession {
     required this.audio,
     this.onState,
     this.onProblem,
+    this.onMicrophone,
   }) {
     audio
       ..onState = _heard
       ..onSignal = _queue
+      ..onMicrophone = () {
+        if (!_closed) onMicrophone?.call();
+      }
       ..onProblem = (problem) {
+        _broken = true;
         if (!_closed) onProblem?.call(problem);
       };
   }
@@ -33,10 +38,24 @@ class CallSession {
   final CallAudio audio;
   final void Function(MediaState state)? onState;
   final void Function(VoiceProblem problem)? onProblem;
+  final void Function()? onMicrophone;
+
+  /// A lost sound often comes back by itself within a moment, so the first
+  /// repair waits a little. The server gives up after 20 seconds.
+  static const _firstRepair = 2;
+  static const _repairEvery = 6;
 
   MediaState state = MediaState.connecting;
 
   bool _closed = false;
+
+  /// The sound itself cannot work here, for example without a microphone.
+  bool _broken = false;
+
+  /// There has been sound in this call.
+  bool _heardOnce = false;
+  int _silentSeconds = 0;
+  bool _repairing = false;
   bool _ready = false;
   bool _polling = false;
   bool _sending = false;
@@ -66,7 +85,15 @@ class CallSession {
     _heard(MediaState.failed);
   }
 
-  void _heard(MediaState next) {
+  void _heard(MediaState heard) {
+    if (heard == MediaState.connected) {
+      _heardOnce = true;
+      _silentSeconds = 0;
+    }
+    // After there has been sound, anything else means: trying to get it back.
+    final next = _heardOnce && heard != MediaState.connected
+        ? MediaState.reconnecting
+        : heard;
     if (_closed || next == state) return;
     state = next;
     onState?.call(next);
@@ -123,6 +150,7 @@ class CallSession {
     if (_closed || !_ready) return;
     unawaited(_flush());
     if (_reported != state) unawaited(_report());
+    _repairWhenSilent();
     if (_polling) return;
     _polling = true;
     try {
@@ -140,6 +168,30 @@ class CallSession {
       // Asked again on the next second.
     } finally {
       _polling = false;
+    }
+  }
+
+  /// Only the caller repairs, so the two phones never do it at the same time.
+  /// When either phone changes network, both stop hearing each other.
+  void _repairWhenSilent() {
+    final lost =
+        state == MediaState.failed || state == MediaState.reconnecting;
+    if (!isCaller || _broken || !lost) return;
+    _silentSeconds++;
+    if (_silentSeconds % _repairEvery == _firstRepair) unawaited(_repair());
+  }
+
+  Future<void> _repair() async {
+    if (_repairing) return;
+    _repairing = true;
+    try {
+      // Asked again: in a long call the first TURN password has run out.
+      final ice = await line.iceServers(callId);
+      if (!_closed) await audio.restart(ice);
+    } catch (_) {
+      // No network yet, most likely. Tried again in a few seconds.
+    } finally {
+      _repairing = false;
     }
   }
 

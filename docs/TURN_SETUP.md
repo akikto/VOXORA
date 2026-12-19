@@ -64,6 +64,15 @@ update public.call_config set value = 'true' where key = 'relay_only';
 
 দুই ফোনে কল করুন। কল ধরার পর কয়েক সেকেন্ডে ঘড়ি চলতে হবে। না চললে ৪৫ সেকেন্ড পর কল নিজে শেষ হবে। কারণ খুঁজতে: ফায়ারওয়াল, certificate, আর `turn_urls`-এ বানান।
 
+## TURN ছাড়া শুধু নিজের দুই ফোনে পরীক্ষা
+
+```sql
+update public.call_config set value = 'stun:stun.l.google.com:19302' where key = 'stun_urls';
+update public.call_config set value = 'false' where key = 'relay_only';
+```
+
+দুই ফোন একই Wi-Fi-তে রাখুন। **অচেনা মানুষকে অ্যাপ দেওয়ার আগে `relay_only` আবার `'true'` করুন**, নইলে দুজন একে অন্যের IP ঠিকানা পান।
+
 ## Secret বদলানো
 
 coturn-এ নতুন secret-এর `static-auth-secret=` লাইন **যোগ** করুন (পুরোনোটা রেখে), coturn restart করুন, তারপর `call_config`-এ নতুন secret বসান। এক ঘণ্টা পরে পুরোনো লাইনটা মুছুন। তাতে চলমান কল কাটে না।
@@ -71,4 +80,4 @@ coturn-এ নতুন secret-এর `static-auth-secret=` লাইন **য�
 ## জানা সীমা
 
 - Relay only মানে সব আওয়াজ আপনার server-এর bandwidth খায়। খরচ ধরে রাখুন।
-- এখন ফোন Wi-Fi থেকে মোবাইল ডেটায় গেলে ICE restart নেই। ২০ সেকেন্ডে না ফিরলে কল শেষ।
+- ফোন Wi-Fi থেকে মোবাইল ডেটায় গেলে অ্যাপ নিজে নতুন পথ খোঁজে (ICE restart)। ২০ সেকেন্ডে না ফিরলে কল শেষ।

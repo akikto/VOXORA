@@ -49,7 +49,28 @@ class SearchingView extends StatelessWidget {
         ),
       ],
       child: ScreenBody(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+        pinned: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.searchFree,
+                textAlign: TextAlign.center,
+                style: voxText(18, color: VoxColors.onDarkSoft),
+              ),
+              const SizedBox(height: 14),
+              VoxButton(
+                label: stopLabel,
+                tone: ButtonTone.outlineOnDark,
+                fontSize: 21,
+                onTap: onStop,
+              ),
+            ],
+          ),
+        ),
         children: [
           const Center(
             child: PulseRings(
@@ -91,20 +112,6 @@ class SearchingView extends StatelessWidget {
             ),
           ],
           if (extra != null) ...[const SizedBox(height: 18), extra],
-          const Spacer(),
-          const SizedBox(height: 24),
-          Text(
-            l10n.searchFree,
-            textAlign: TextAlign.center,
-            style: voxText(18, color: VoxColors.onDarkSoft),
-          ),
-          const SizedBox(height: 14),
-          VoxButton(
-            label: stopLabel,
-            tone: ButtonTone.outlineOnDark,
-            fontSize: 21,
-            onTap: onStop,
-          ),
         ],
       ),
     );

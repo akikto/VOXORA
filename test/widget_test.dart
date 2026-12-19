@@ -59,6 +59,32 @@ void main() {
     expect(find.text('112'), findsOneWidget);
   });
 
+  // A real phone: 320 x 716 with slightly larger text. The button that ends
+  // the call used to be below the edge of the screen.
+  for (final (size, scale) in const [
+    (Size(320, 716), 1.15),
+    (Size(320, 568), 1.0),
+    (Size(360, 740), 2.0),
+    (Size(390, 844), 1.0),
+  ]) {
+    testWidgets('call buttons are on the screen at $size x$scale', (
+      tester,
+    ) async {
+      final state = await startApp(tester, size: size, textScale: scale);
+      await visitEveryScreen(tester, state, (name) async {
+        final labels = switch (name) {
+          '07_search' => ['খোঁজা বন্ধ করুন'],
+          '10_call' => ['কল শেষ করুন'],
+          '14_incoming' => ['ধরুন', 'কেটে দিন'],
+          _ => const <String>[],
+        };
+        for (final label in labels) {
+          expect(find.text(label).hitTestable(), findsOneWidget, reason: name);
+        }
+      });
+    });
+  }
+
   const phones = {
     'normal phone': (Size(390, 844), 1.0),
     'small phone': (Size(320, 568), 1.0),

@@ -2,4 +2,5 @@
 <resources>
     <!-- Name of the notification channel in the phone settings. -->
     <string name="incoming_calls_channel">Incoming calls</string>
+    <string name="active_call_channel">Ongoing call</string>
 </resources>
