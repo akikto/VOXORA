@@ -119,7 +119,8 @@ class BackendException implements Exception {
 
   final BackendProblem problem;
 
-  /// For logs only. Never shown to the person.
+  /// Technical, with no personal data. Not shown on its own: only when the
+  /// person taps the connection notice and so asks for it (for support).
   final String? detail;
 
   @override

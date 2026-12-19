@@ -1,6 +1,6 @@
 # VOXORA database
 
-ছয়টা migration, **এই ক্রমে** চালাতে হবে:
+সাতটা migration, **এই ক্রমে** চালাতে হবে:
 
 1. `migrations/0001_safety_and_admin.sql`: block, report, admin staff, অপরিবর্তনীয় audit log এবং admin-এর সব কাজের function।
 2. `migrations/0002_matching_and_presence.sql`: Online/Idle/Searching/Ringing/Busy অবস্থা, search request, matching, Smart Matching, Continuous Search।
@@ -8,10 +8,11 @@
 4. `migrations/0004_live_matching.sql` (P3): অ্যাপ যা সরাসরি ব্যবহার করে। এক ডাকে সব খবর (`sync_matching`), আসল balance ও দৈনিক সীমা দেখা, favourite-কে কল, push, হারানো কল বন্ধ করা।
 5. `migrations/0005_voice_calls.sql` (P4): কলের আওয়াজ জোড়া ও সংযুক্ত সময় গোনা।
 6. `migrations/0006_billing.sql` (P5): দাম, টাকা আটকে রাখা, কাটা, টেস্টের টাকা, ফেরত।
+7. `migrations/0007_supabase_where_rule.sql`: আসল Supabase-এ poll আটকে যাওয়ার সংশোধন। **নিয়ম:** কোনো function-এ `WHERE` ছাড়া `UPDATE` বা `DELETE` লেখা যাবে না, অ্যাপ থেকে চালালে Supabase আটকে দেয়। `97_supabase_rules_test.sql` এটা ধরে।
 
 ## Supabase-এ বসানো
 
-1. Supabase project খুলে **SQL Editor**-এ `0001` থেকে `0006` এক এক করে, এই ক্রমেই, পুরো লেখা বসিয়ে **Run** দিন।
+1. Supabase project খুলে **SQL Editor**-এ `0001` থেকে `0007` এক এক করে, এই ক্রমেই, পুরো লেখা বসিয়ে **Run** দিন।
 2. **Authentication → MFA**-তে TOTP চালু করুন।
 3. প্রথম super admin বানাতে SQL Editor-এ চালান (নিজের auth user-এর id দিন):
 

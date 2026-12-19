@@ -202,6 +202,7 @@ class AppState extends ChangeNotifier {
   bool _polling = false;
   bool _pollAgain = false;
   int _missedPolls = 0;
+  BackendException? _lastFailure;
 
   /// Goes up with every tap that matters to the server. A reply that was on
   /// its way before the tap is out of date and is thrown away.
@@ -398,6 +399,21 @@ class AppState extends ChangeNotifier {
 
   /// Several polls in a row did not get through.
   bool get connectionLost => _missedPolls >= 2;
+
+  /// The last poll did get an answer, and the answer was no. The cause is then
+  /// on the server, not in the person's internet.
+  bool get serverRefusing =>
+      connectionLost && _lastFailure?.problem == BackendProblem.rejected;
+
+  /// What the last failed poll said, for the person who taps the notice.
+  String? get connectionDetail {
+    final failure = _lastFailure;
+    if (!connectionLost || failure == null) return null;
+    final text = failure.detail;
+    if (text == null || text.isEmpty) return failure.problem.name;
+    final short = text.length > 200 ? '${text.substring(0, 200)}…' : text;
+    return '${failure.problem.name}: $short';
+  }
 
   /// Money that may still be spent today.
   int get spendablePaise {
@@ -1415,10 +1431,12 @@ class AppState extends ChangeNotifier {
     try {
       final live = await api.sync();
       _missedPolls = 0;
+      _lastFailure = null;
       if (notice == MatchNotice.noConnection) notice = null;
       if (asked == _epoch && _hasAccount) _show(live);
-    } on BackendException {
+    } on BackendException catch (e) {
       _missedPolls++;
+      _lastFailure = e;
       if (_missedPolls == 2) notifyListeners();
     } finally {
       _polling = false;

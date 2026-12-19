@@ -137,6 +137,7 @@ extension VoxLabels on AppLocalizations {
   String notice(MatchNotice value) => switch (value) {
     MatchNotice.favouriteNotFree => favouriteNotFree,
     MatchNotice.callGone => callGone,
+    MatchNotice.serverTrouble => serverTrouble,
     MatchNotice.noConnection => noConnection,
   };
 

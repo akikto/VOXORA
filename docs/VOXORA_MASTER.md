@@ -1483,6 +1483,10 @@ Agent-কে বলুন সব মান `design_system/` token হিসে�
 - **বাকি:** আসল টাকা (Gate)। TURN allocation log দিয়ে সময় মেলানো (4.4-এর খোলা প্রশ্ন)। Settlement-এর notification outbox নেই; অ্যাপ poll করেই জানে।
 - **যাচাই:** database-এর ৫১৮টা পরীক্ষা PostgreSQL 16-এ পাস, তার মধ্যে ১৬ ফোনের একসঙ্গে টাকা কাটার পরীক্ষা। Admin পাতা নমুনা তথ্য দিয়ে browser-এ চালানো। **করা হয়নি:** Dart compile, `flutter analyze`, `flutter test`, APK build ও আসল ফোন। GitHub Actions-এর ফলাফলই প্রমাণ।
 
+**0.9.1 ও 0.9.2 (আসল server-এ প্রথম চালানোর পরে)**
+- 0.9.1: server "না" বললে আর ইন্টারনেটের দোষ বলা হয় না; লাইনে চাপলে কারিগরি কারণ দেখায়।
+- 0.9.2: `0007_supabase_where_rule.sql`। `sweep_matching()`-এ `WHERE` ছাড়া একটা `UPDATE` ছিল, Supabase-এর safeupdate সেটা আটকে দিত, তাই প্রতিটা poll ব্যর্থ হতো। ৫১৯টা database পরীক্ষা safeupdate চালু রেখেও পাস।
+
 ## 4.6 অনুমোদন
 
 D18 (পরামর্শ ফিচার) ও D19 (“একা লাগছে” mood) অনুমোদিত; উপরের তালিকায় আছে।

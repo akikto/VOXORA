@@ -171,6 +171,10 @@ enum MatchNotice {
 
   /// The server could not be reached.
   noConnection,
+
+  /// The server answered, but could not do what was asked. Saying "check your
+  /// internet" would send the person looking in the wrong place.
+  serverTrouble,
 }
 
 /// What the call screen says about the sound. Screens turn this into text.
