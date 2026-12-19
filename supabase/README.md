@@ -10,10 +10,11 @@
 6. `migrations/0006_billing.sql` (P5): দাম, টাকা আটকে রাখা, কাটা, টেস্টের টাকা, ফেরত।
 7. `migrations/0007_supabase_where_rule.sql`: আসল Supabase-এ poll আটকে যাওয়ার সংশোধন। **নিয়ম:** কোনো function-এ `WHERE` ছাড়া `UPDATE` বা `DELETE` লেখা যাবে না, অ্যাপ থেকে চালালে Supabase আটকে দেয়। `97_supabase_rules_test.sql` এটা ধরে।
 8. `migrations/0008_reconnecting.sql`: লম্বা কলে বারবার আবার জোড়ার জন্য বেশি signal-এর অনুমতি।
+9. `migrations/0009_names_and_speed.sql`: ডাকনামে ফোন নম্বর বা অদৃশ্য লেখা বন্ধ, আর অনেক পুরোনো কল জমলেও search দ্রুত রাখার index। কিছু মোছে না; ফেরানোর নিয়ম file-এর ওপরে লেখা আছে।
 
 ## Supabase-এ বসানো
 
-1. Supabase project খুলে **SQL Editor**-এ `0001` থেকে `0008` এক এক করে, এই ক্রমেই, পুরো লেখা বসিয়ে **Run** দিন।
+1. Supabase project খুলে **SQL Editor**-এ `0001` থেকে `0009` এক এক করে, এই ক্রমেই, পুরো লেখা বসিয়ে **Run** দিন।
 2. **Authentication → MFA**-তে TOTP চালু করুন।
 3. প্রথম super admin বানাতে SQL Editor-এ চালান (নিজের auth user-এর id দিন):
 

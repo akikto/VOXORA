@@ -9,6 +9,7 @@ import '../widgets/controls.dart';
 import '../widgets/language_picker.dart';
 import '../widgets/layout.dart';
 import '../widgets/motion.dart';
+import '../widgets/notice_line.dart';
 import '../widgets/vox_icon_data.dart';
 
 class WelcomeScreen extends ConsumerWidget {
@@ -62,6 +63,10 @@ class WelcomeScreen extends ConsumerWidget {
             ),
           ),
           const Spacer(),
+          Padding(
+            padding: sides,
+            child: NoticeLine(state: state, onDark: true),
+          ),
           const SizedBox(height: 20),
           const Padding(padding: sides, child: LanguagePicker(onDark: true)),
           const SizedBox(height: 14),

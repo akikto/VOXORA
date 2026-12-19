@@ -50,11 +50,17 @@ String newRequestId([Random? random]) {
   ].join('-');
 }
 
+/// Counted by the calendar of the phone: a call late last night was yesterday.
 int _daysSince(Object? timestamp, DateTime now) {
   if (timestamp is! String) return 0;
   final then = DateTime.tryParse(timestamp);
   if (then == null) return 0;
-  final days = now.toUtc().difference(then.toUtc()).inDays;
+  final day = now.isUtc ? then.toUtc() : then.toLocal();
+  final days = DateTime.utc(
+    now.year,
+    now.month,
+    now.day,
+  ).difference(DateTime.utc(day.year, day.month, day.day)).inDays;
   return days < 0 ? 0 : days;
 }
 

@@ -175,6 +175,12 @@ enum MatchNotice {
   /// The server answered, but could not do what was asked. Saying "check your
   /// internet" would send the person looking in the wrong place.
   serverTrouble,
+
+  /// A change waits on the phone until the server can be reached again.
+  savedLater,
+
+  /// The server did not take a change.
+  notSaved,
 }
 
 /// What the call screen says about the sound. Screens turn this into text.

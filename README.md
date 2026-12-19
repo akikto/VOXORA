@@ -31,7 +31,7 @@
 
 ## আসল server যুক্ত করা
 
-1. [supabase.com](https://supabase.com)-এ project খুলে `supabase/README.md`-র ধাপ মতো `0001` থেকে `0008` পর্যন্ত migration এই ক্রমে চালান। আগে কিছু চালানো থাকলে শুধু তার পরেরগুলো চালান। `0007` ছাড়া অ্যাপ "সার্ভারে পৌঁছানো যাচ্ছে না" দেখাবে।
+1. [supabase.com](https://supabase.com)-এ project খুলে `supabase/README.md`-র ধাপ মতো `0001` থেকে `0009` পর্যন্ত migration এই ক্রমে চালান। আগে কিছু চালানো থাকলে শুধু তার পরেরগুলো চালান। `0007` ছাড়া অ্যাপ "সার্ভারে পৌঁছানো যাচ্ছে না" দেখাবে।
 2. **Authentication → Sign In / Providers**-এ **Allow anonymous sign-ins** চালু করুন। **CAPTCHA এখন চালু করবেন না:** অ্যাপে CAPTCHA এখনো বসানো নেই, তাই চালু করলে নতুন account বানানো যাবে না। Closed beta-র আগে এটা বসাতে হবে।
 3. Project Settings → API থেকে **Project URL** ও **anon public key** নিন। **service_role key কখনো অ্যাপে বা GitHub-এ দেবেন না।**
 4. GitHub repository-র **Settings → Secrets and variables → Actions**-এ `SUPABASE_URL` ও `SUPABASE_ANON_KEY` নামে দুটো secret রাখুন। এরপর "Build APK" যে APK বানাবে সেটা আসল server-এর সঙ্গে চলবে। secret না থাকলে preview APK হবে।

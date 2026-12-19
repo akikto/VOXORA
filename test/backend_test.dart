@@ -189,6 +189,38 @@ void main() {
     });
   });
 
+  test('a phone number is not a nickname', () {
+    final state = AppState(backend: FakeBackend())
+      ..toggleAdult()
+      ..toggleTerms()
+      ..setOwnAge(AgeRange.from26);
+    for (final bad in ['98765 43210', '৯৮৭৬৫৪৩২১০', '९८७६५४३२१०']) {
+      state.setName(bad);
+      expect(state.canFinishSetup, isFalse, reason: bad);
+    }
+    state.setName('Riya 2001');
+    expect(state.canFinishSetup, isTrue);
+  });
+
+  test('a call late last night was yesterday', () {
+    final snapshot = parseAccount(
+      account: {'exists': true},
+      calls: [
+        {
+          'call_id': 'c1',
+          'peer_id': 'p1',
+          'peer_name': 'Arjun',
+          'started_at': '2026-12-16T23:00:00+00:00',
+        },
+      ],
+      walletEntries: const [],
+      blocked: const [],
+      favourites: const [],
+      now: DateTime.utc(2026, 12, 17, 9),
+    )!;
+    expect(snapshot.calls.single.daysAgo, 1);
+  });
+
   group('opening the app', () {
     test('a saved account goes straight to Home', () async {
       final backend = FakeBackend(

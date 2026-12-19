@@ -143,7 +143,7 @@ begin
     '%permission denied%', 'nobody can change their own status');
   perform t.fails(format('insert into public.profiles (id, display_name, age_band) values (%L, ''x'', ''36+'')', u2),
     '%permission denied%', 'profiles cannot be created directly');
-  update public.profiles set display_name = 'Riya D' where id = u2;
+  perform public.update_profile(p_display_name => 'Riya D');
   select count(*) into n from public.profiles where display_name = 'Riya D';
   perform t.ok(n = 1, 'a person can change their own display name');
   select count(*) into n from public.blocks;
@@ -152,7 +152,8 @@ begin
   perform t.act(u1);
   select count(*) into n from public.blocks;
   perform t.ok(n = 0, 'a person cannot see someone else''s blocks');
-  update public.profiles set display_name = 'hacked' where id = u2;
+  perform t.fails(format('update public.profiles set display_name = ''hacked'' where id = %L', u2),
+    '%permission denied%', 'nobody writes to profiles directly');
   perform t.sys();
   perform t.ok((select display_name from public.profiles where id = u2) = 'Riya D',
     'a person cannot change someone else''s name');

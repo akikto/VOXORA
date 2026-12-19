@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../widgets/controls.dart';
 import '../widgets/help_line.dart';
 import '../widgets/layout.dart';
+import '../widgets/notice_line.dart';
 import '../widgets/vox_icon.dart';
 import '../widgets/vox_icon_data.dart';
 
@@ -87,6 +88,7 @@ class ProblemScreen extends ConsumerWidget {
           fontSize: 19,
           onTap: () => state.toggleBlock(person),
         ),
+        NoticeLine(state: state, onDark: false),
         const SizedBox(height: 6),
         Text(
           l10n.blockNote,

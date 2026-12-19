@@ -493,6 +493,84 @@ void main() {
     });
   });
 
+  group('changes the network lost', () {
+    test('a block is sent again when the server answers', () async {
+      final (state, server, backend) = await opened();
+      backend.failWith = BackendProblem.offline;
+      server.offline = true;
+      state.toggleBlock(mira);
+      await pumpEventQueue();
+      expect(state.isBlocked(mira), isTrue);
+      expect(state.saveNotice, MatchNotice.savedLater);
+
+      backend.failWith = null;
+      server.offline = false;
+      state.wake();
+      await pumpEventQueue();
+      expect(backend.log, contains('block:p9:true'));
+      expect(state.saveNotice, isNull);
+    });
+
+    test('only the newest change is sent', () async {
+      final (state, server, backend) = await opened();
+      backend.failWith = BackendProblem.offline;
+      state
+        ..toggleBlock(mira)
+        ..toggleBlock(mira);
+      await pumpEventQueue();
+      backend.failWith = null;
+      state.wake();
+      await pumpEventQueue();
+      expect(backend.log.where((l) => l.startsWith('block:')), [
+        'block:p9:false',
+      ]);
+      expect(server.offline, isFalse);
+    });
+
+    test('what the server refused is said and not sent again', () async {
+      final (state, _, backend) = await opened();
+      backend.failWith = BackendProblem.rejected;
+      state.toggleBlock(mira);
+      await pumpEventQueue();
+      expect(state.saveNotice, MatchNotice.notSaved);
+      backend.failWith = null;
+      state.wake();
+      await pumpEventQueue();
+      expect(backend.log, isNot(contains('block:p9:true')));
+    });
+
+    test('a saved account is found once the internet is back', () async {
+      final backend = FakeBackend(
+        saved: const AccountSnapshot(name: 'নদী', balancePaise: 10000),
+        matching: FakeMatching(),
+      )..failWith = BackendProblem.offline;
+      final state = AppState(backend: backend);
+      await state.start();
+      expect(state.screen, AppScreen.welcome);
+      expect(state.notice, MatchNotice.noConnection);
+      backend.failWith = null;
+      for (var i = 0; i < 5; i++) {
+        state.tick();
+      }
+      await pumpEventQueue();
+      expect(state.screen, AppScreen.home);
+      expect(state.name, 'নদী');
+    });
+
+    test('one call is reported once', () async {
+      final (state, _, backend) = await inACall();
+      state
+        ..openProblem()
+        ..setReportReason(ReportReason.fraud)
+        ..sendReport()
+        ..endBlockReport();
+      await pumpEventQueue();
+      expect(backend.log.where((l) => l.startsWith('report:')), [
+        'report:p9:fraud:c1',
+      ]);
+    });
+  });
+
   group('favourites', () {
     test('free, busy and offline come from the server', () async {
       final (state, server, _) = await opened();

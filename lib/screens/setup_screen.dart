@@ -42,6 +42,8 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
         ? l10n.setupReady
         : state.name.trim().isEmpty
         ? l10n.setupNeedName
+        : state.nameHasNumber
+        ? l10n.setupNoNumber
         : !(state.isAdult && state.acceptedTerms)
         ? l10n.setupNeedChecks
         : l10n.setupNeedAge;

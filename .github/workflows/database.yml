@@ -8,6 +8,9 @@ on:
     paths: ['supabase/**']
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   sql:
     runs-on: ubuntu-latest

@@ -26,7 +26,7 @@ class NoticeLine extends StatelessWidget {
             ? (state.serverRefusing
                   ? MatchNotice.serverTrouble
                   : MatchNotice.noConnection)
-            : null);
+            : state.saveNotice);
     if (notice == null) return const SizedBox.shrink();
     final detail = lost ? state.connectionDetail : null;
     final line = Padding(

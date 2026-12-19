@@ -10,6 +10,7 @@ import '../widgets/brand.dart';
 import '../widgets/controls.dart';
 import '../widgets/language_picker.dart';
 import '../widgets/layout.dart';
+import '../widgets/notice_line.dart';
 import '../widgets/vox_icon.dart';
 import '../widgets/vox_icon_data.dart';
 
@@ -23,6 +24,7 @@ class SettingsScreen extends ConsumerWidget {
     return ScreenBody(
       children: [
         PageTitle(l10n.settings),
+        NoticeLine(state: state, onDark: false),
         const SizedBox(height: 12),
         _ProfileRow(name: state.name, onTap: state.openSetup),
         SectionTitle(l10n.appLanguage),

@@ -78,8 +78,23 @@ class AppState extends ChangeNotifier {
   bool deleteFailed = false;
 
   /// True when a change could not be saved on the server. The change is still
-  /// shown on the phone and is sent again with the next change.
+  /// shown on the phone.
   bool syncProblem = false;
+
+  /// The server said no to the change, so it is not sent again by itself.
+  bool _saveRefused = false;
+
+  /// Changes that the network could not carry, by what they change. They are
+  /// sent again as soon as the server answers a poll.
+  final Map<String, Future<void> Function()> _unsaved = {};
+
+  /// The newest change of each kind. An older one that fails late is not sent
+  /// again over it.
+  final Map<String, Object> _newestSave = {};
+
+  /// There is a saved sign-in, but it could not be looked up yet.
+  bool _accountUnknown = false;
+  bool _findingAccount = false;
 
   // Search choices
   Mood mood = Mood.heart;
@@ -254,7 +269,6 @@ class AppState extends ChangeNotifier {
     accountStatus = snapshot.status;
     balancePaise = snapshot.balancePaise;
     spentTodayPaise = snapshot.spentTodayPaise;
-    dailyLimitRupees = snapshot.dailyLimitPaise ~/ 100;
     rate = snapshot.rate ?? rate;
     testCreditOn = snapshot.testCredit;
     final latest = calls.firstOrNull;
@@ -272,6 +286,9 @@ class AppState extends ChangeNotifier {
     walletEntries
       ..clear()
       ..addAll(snapshot.walletEntries);
+    // The server does not know about these yet, so its answer is the old one.
+    if (_unsaved.isNotEmpty) return;
+    dailyLimitRupees = snapshot.dailyLimitPaise ~/ 100;
     favourites.clear();
     _mutualIds.clear();
     for (final entry in snapshot.favourites) {
@@ -288,9 +305,17 @@ class AppState extends ChangeNotifier {
     if (!backend.isRemote) return;
     starting = true;
     notifyListeners();
+    await _findAccount();
+  }
+
+  Future<void> _findAccount() async {
+    if (_findingAccount) return;
+    _findingAccount = true;
+    _accountUnknown = false;
+    MatchNotice? why;
     try {
       final snapshot = await backend.restore();
-      if (snapshot != null) {
+      if (snapshot != null && !_hasAccount && !setupBusy) {
         _apply(snapshot);
         isAdult = true;
         acceptedTerms = true;
@@ -300,35 +325,71 @@ class AppState extends ChangeNotifier {
         unawaited(_poll());
         return;
       }
-    } on BackendException {
-      // Stay on the welcome screen. The saved sign-in is kept untouched.
+    } on BackendException catch (e) {
+      // There is an account. The saved sign-in is kept, and tried again soon.
+      _accountUnknown = true;
+      why = e.problem == BackendProblem.offline
+          ? MatchNotice.noConnection
+          : MatchNotice.serverTrouble;
+    } finally {
+      _findingAccount = false;
     }
     starting = false;
+    if (screen == AppScreen.welcome) notice = why;
     notifyListeners();
   }
 
   /// Sends a change to the server in the background. The screen has already
-  /// changed; a failure is remembered in [syncProblem].
-  void _sync(Future<void> Function() send) {
+  /// changed. [what] names the thing that changes: only its newest change
+  /// counts. A failure is remembered in [syncProblem].
+  void _sync(String what, Future<void> Function() send) {
     if (!backend.isRemote) return;
     _savesSent++;
-    unawaited(
-      send().then(
-        (_) {
-          if (syncProblem) {
-            syncProblem = false;
-            notifyListeners();
-          }
-        },
-        onError: (Object _) {
-          syncProblem = true;
-          notifyListeners();
-        },
-      ),
-    );
+    _unsaved.remove(what);
+    unawaited(_save(what, send));
   }
 
+  Future<void> _save(String what, Future<void> Function() send) async {
+    final turn = Object();
+    _newestSave[what] = turn;
+    try {
+      await send();
+    } catch (e) {
+      if (!identical(_newestSave[what], turn)) return;
+      // What the server refused once it would refuse again.
+      _saveRefused =
+          e is! BackendException || e.problem != BackendProblem.offline;
+      if (!_saveRefused) _unsaved[what] = send;
+      syncProblem = true;
+      notifyListeners();
+      return;
+    }
+    if (syncProblem && _unsaved.isEmpty) {
+      syncProblem = false;
+      notifyListeners();
+    }
+  }
+
+  /// The server answers again: send what could not be sent before.
+  void _saveAgain() {
+    if (_unsaved.isEmpty) return;
+    final waiting = {..._unsaved};
+    _unsaved.clear();
+    _savesSent++;
+    for (final MapEntry(key: what, value: send) in waiting.entries) {
+      unawaited(_save(what, send));
+    }
+  }
+
+  /// What to say about a change that was not saved. Null when all is saved.
+  MatchNotice? get saveNotice => !syncProblem
+      ? null
+      : _saveRefused
+      ? MatchNotice.notSaved
+      : MatchNotice.savedLater;
+
   void _syncPreferences() => _sync(
+    'preferences',
     () => backend.savePreferences(
       ServerPreferences(
         languages: languages,
@@ -344,7 +405,7 @@ class AppState extends ChangeNotifier {
   /// Saves the app language on the server. The language itself is kept by the
   /// language provider.
   void saveAppLanguage(AppLanguage language) =>
-      _sync(() => backend.saveAppLanguage(language));
+      _sync('language', () => backend.saveAppLanguage(language));
 
   // ---------------------------------------------------------------- Derived
 
@@ -358,10 +419,17 @@ class AppState extends ChangeNotifier {
 
   bool get needsOwnAge => backend.isRemote;
 
+  static final _digit = RegExp('[0-9০-৯०-९]');
+
+  /// The name looks like a phone number. Nobody's number is ever shown in this
+  /// app, so the server refuses such a name too.
+  bool get nameHasNumber => _digit.allMatches(name).length > 5;
+
   bool get canFinishSetup =>
       isAdult &&
       acceptedTerms &&
       name.trim().isNotEmpty &&
+      !nameHasNumber &&
       (!needsOwnAge || ownAge != null);
 
   /// Shown while talking. For a real call it is an estimate; only the server
@@ -587,7 +655,10 @@ class AppState extends ChangeNotifier {
     }
     if (_hasAccount) {
       final (newName, newAge) = (name, ownAge);
-      _sync(() => backend.updateProfile(name: newName, age: newAge));
+      _sync(
+        'profile',
+        () => backend.updateProfile(name: newName, age: newAge),
+      );
       goBack();
       return;
     }
@@ -640,6 +711,8 @@ class AppState extends ChangeNotifier {
   void _forgetEverything() {
     deleteFailed = false;
     syncProblem = false;
+    _unsaved.clear();
+    _newestSave.clear();
     setupProblem = null;
     _hasAccount = false;
     _pushAsked = false;
@@ -1110,10 +1183,16 @@ class AppState extends ChangeNotifier {
     final wasFavourite = favourites.remove(person.id) != null;
     if (wasFavourite) {
       _mutualIds.remove(person.id);
-      _sync(() => backend.setFavourite(person, on: false));
+      _sync(
+        'favourite ${person.id}',
+        () => backend.setFavourite(person, on: false),
+      );
     } else if (!isBlocked(person)) {
       favourites[person.id] = person;
-      _sync(() => backend.setFavourite(person, on: true));
+      _sync(
+        'favourite ${person.id}',
+        () => backend.setFavourite(person, on: true),
+      );
     }
     notifyListeners();
   }
@@ -1122,7 +1201,10 @@ class AppState extends ChangeNotifier {
     if (blocked.remove(person.id) == null) {
       _block(person);
     } else {
-      _sync(() => backend.setBlocked(person, blocked: false));
+      _sync(
+        'block ${person.id}',
+        () => backend.setBlocked(person, blocked: false),
+      );
     }
     notifyListeners();
   }
@@ -1131,7 +1213,10 @@ class AppState extends ChangeNotifier {
     blocked[person.id] = person;
     favourites.remove(person.id);
     _mutualIds.remove(person.id);
-    _sync(() => backend.setBlocked(person, blocked: true));
+    _sync(
+      'block ${person.id}',
+      () => backend.setBlocked(person, blocked: true),
+    );
   }
 
   void setReportReason(ReportReason value) {
@@ -1147,19 +1232,24 @@ class AppState extends ChangeNotifier {
     reported = true;
     final callId = _callId ?? _endedCallId;
     if (person != null) {
-      _sync(() => backend.report(person, reason, callId: callId));
+      _sendReport(person, reason, callId);
     }
     notifyListeners();
   }
+
+  void _sendReport(Peer person, ReportReason reason, String? callId) => _sync(
+    'report ${callId ?? person.id}',
+    () => backend.report(person, reason, callId: callId),
+  );
 
   /// One tap to leave a bad call: hangs up, blocks and reports.
   void endBlockReport() {
     final person = peer;
     if (!inCall || person == null) return;
     final reason = reportReason ??= ReportReason.abuse;
+    // A report that went out earlier in this call is not sent twice.
+    if (!reported) _sendReport(person, reason, _callId);
     reported = true;
-    final callId = _callId;
-    _sync(() => backend.report(person, reason, callId: callId));
     _block(person);
     endCall();
   }
@@ -1219,7 +1309,7 @@ class AppState extends ChangeNotifier {
     walletNotice = null;
     notifyListeners();
     final paise = dailyLimitRupees * 100;
-    _sync(() => backend.setDailyLimit(paise));
+    _sync('daily limit', () => backend.setDailyLimit(paise));
   }
 
   // ------------------------------------------------------------------ Clock
@@ -1361,6 +1451,9 @@ class AppState extends ChangeNotifier {
 
   void _tickRemote() {
     _seconds++;
+    if (_accountUnknown && !_hasAccount && !setupBusy && _seconds % 5 == 0) {
+      unawaited(_findAccount());
+    }
     if (inCall) {
       final session = _session;
       if (session == null) {
@@ -1441,6 +1534,7 @@ class AppState extends ChangeNotifier {
       _missedPolls = 0;
       _lastFailure = null;
       if (notice == MatchNotice.noConnection) notice = null;
+      if (_hasAccount) _saveAgain();
       if (asked == _epoch && _hasAccount) _show(live);
     } on BackendException catch (e) {
       _missedPolls++;

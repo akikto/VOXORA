@@ -138,6 +138,8 @@ extension VoxLabels on AppLocalizations {
     MatchNotice.favouriteNotFree => favouriteNotFree,
     MatchNotice.callGone => callGone,
     MatchNotice.serverTrouble => serverTrouble,
+    MatchNotice.savedLater => savedLater,
+    MatchNotice.notSaved => notSaved,
     MatchNotice.noConnection => noConnection,
   };
 
