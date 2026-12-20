@@ -11,6 +11,7 @@ let serve: (request: Request) => Promise<Response>;
 };
 const { usable } = await import('./index.ts');
 
+const metered = 'https://voxora.metered.live/api/v1/turn/credentials?apiKey=abc123';
 const call = '11111111-2222-4333-8444-555555555555';
 const relay = {
   iceServers: [
@@ -30,8 +31,8 @@ let sent: { url: string; headers: Headers; body: string }[] = [];
 let ticket: () => Response;
 let cloudflare: () => Response;
 
-globalThis.fetch = (async (url: string, init: RequestInit) => {
-  sent.push({ url, headers: new Headers(init.headers), body: String(init.body) });
+globalThis.fetch = (async (url: string, init?: RequestInit) => {
+  sent.push({ url, headers: new Headers(init?.headers), body: String(init?.body) });
   return url.startsWith('https://db.test/') ? ticket() : cloudflare();
 }) as typeof fetch;
 
@@ -97,9 +98,38 @@ test('a wrong token or an empty answer is an error, not a silent call', async ()
 
 test('opened in a browser it only says whether the secrets are set', async () => {
   const look = async () => (await serve(new Request('https://f.test/'))).json();
-  assert.deepEqual(await look(), { secrets_set: true });
+  assert.deepEqual(await look(), { secrets_set: true, relay: 'cloudflare' });
   env = {};
-  assert.deepEqual(await look(), { secrets_set: false });
+  assert.deepEqual(await look(), { secrets_set: false, relay: null });
+  env = { METERED_URL: metered };
+  assert.deepEqual(await look(), { secrets_set: true, relay: 'metered' });
+  env = { METERED_URL: 'https://example.com/?apiKey=abc' };
+  assert.deepEqual(await look(), { secrets_set: false, relay: null });
+});
+
+test('Metered is asked when only its address is set, also with quotes around it', async () => {
+  cloudflare = () => Response.json([
+    { urls: 'stun:stun.relay.metered.ca:80' },
+    { urls: 'turn:standard.relay.metered.ca:80', username: 'u', credential: 'c' },
+    { urls: 'turns:standard.relay.metered.ca:443?transport=tcp', username: 'u', credential: 'c' },
+  ]);
+  for (const address of [metered, `"${metered}";`]) {
+    sent = [];
+    env = { SUPABASE_URL: 'https://db.test', METERED_URL: address };
+    const reply = await ask();
+    assert.equal(reply.status, 200);
+    const text = await reply.text();
+    assert.deepEqual(JSON.parse(text).servers.map((s: { urls: string[] }) => s.urls), [
+      ['turn:standard.relay.metered.ca:80'],
+      ['turns:standard.relay.metered.ca:443?transport=tcp'],
+    ]);
+    assert.ok(!text.includes('abc123'));
+    assert.equal(sent[1].url, metered);
+  }
+  ticket = () => Response.json({ message: 'no such call' }, { status: 403 });
+  sent = [];
+  assert.equal((await ask()).status, 403);
+  assert.equal(sent.length, 1);
 });
 
 test('the older answer with one server is understood, STUN stays when it may', () => {

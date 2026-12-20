@@ -15,7 +15,18 @@ update public.call_config set value = 'cloudflare' where key = 'relay_provider';
 update public.call_config set value = 'true' where key = 'relay_only';
 ```
 
-বন্ধ করতে `relay_provider` আবার `''` করুন। Password ৬ ঘণ্টা চলে (`relay_ttl_seconds`), একটা কল তার বেশি চলে না। সমস্যা হলে function-এর **Logs** দেখুন: `Cloudflare answered 401` মানে token ভুল।
+বন্ধ করতে `relay_provider` আবার `''` করুন। Password ৬ ঘণ্টা চলে (`relay_ttl_seconds`), একটা কল তার বেশি চলে না। সমস্যা হলে function-এর **Logs** দেখুন: `cloudflare answered 401` মানে token ভুল।
+
+## টেস্টের জন্য: Metered Open Relay (কার্ড লাগে না, মাসে ২০ GB)
+
+Cloudflare কার্ড চায়, তাই এখন এটা দিয়ে শুরু। উপরের ধাপগুলোই, শুধু ১ ও ২ বদলে:
+
+1. <https://dashboard.metered.ca/signup?tool=turnserver>-এ account খুলে **TURN Server → Add Credential**।
+2. Supabase secret `METERED_URL`: `https://<app>.metered.live/api/v1/turn/credentials?apiKey=<key>`
+
+- চালু করার SQL একই। `relay_provider`-এর মান `'cloudflare'` মানে এখানে "password আনবে `call-servers`"; কোন কোম্পানি, সেটা ঠিক হয় secret দেখে।
+- **সীমা:** সব কল একই password ব্যবহার করে, সেটা নিজে থেকে শেষ হয় না। কেউ বের করে নিলে ফ্রি GB ফুরিয়ে দিতে পারে। অচেনা মানুষকে অ্যাপ দেওয়ার আগে Cloudflare-এ যান।
+- Cloudflare-এ যেতে `TURN_KEY_ID` ও `TURN_KEY_API_TOKEN` বসালেই হয়, অ্যাপ বদলাতে হয় না।
 
 ## পথ খ: নিজের coturn
 

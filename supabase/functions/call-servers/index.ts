@@ -1,9 +1,17 @@
-// Supabase Edge Function. Gives a phone in a call a short-lived password for
-// Cloudflare's TURN relay. The app calls it when ice_servers() says "managed".
+// Supabase Edge Function. Gives a phone in a call a password for a TURN relay
+// that someone else runs. The app calls it when ice_servers() says "managed".
 //
-// Secrets to set:
-//   TURN_KEY_ID         the Turn Token ID of the TURN key in Cloudflare
-//   TURN_KEY_API_TOKEN  its API Token
+// Secrets to set, for one of the two:
+//   Cloudflare (a new password for every call, needs a payment card)
+//     TURN_KEY_ID         the Turn Token ID of the TURN key
+//     TURN_KEY_API_TOKEN  its API Token
+//   Metered Open Relay (20 GB a month without a card, for testing)
+//     METERED_URL         https://<app>.metered.live/api/v1/turn/credentials?apiKey=<key>
+// When both are there, Cloudflare is used.
+//
+// Metered needs up to two minutes before a new password works, so it cannot
+// make one for each call. All calls share one password, which stays valid until
+// it is replaced in their dashboard.
 // SUPABASE_URL and SUPABASE_ANON_KEY are provided by Supabase.
 //
 // Turn "Verify JWT with legacy secret" OFF for this function. The database
@@ -25,7 +33,10 @@ const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 /// Keeps what a phone can use. With relay only a STUN address has no use, and
 /// port 53 is blocked on many networks, where trying it only costs time.
 export function usable(reply: unknown, relayOnly: boolean): IceServer[] {
-  const raw = (reply as { iceServers?: unknown } | null)?.iceServers;
+  // Cloudflare wraps the list in an object, Metered sends the list itself.
+  const raw = Array.isArray(reply)
+    ? reply
+    : (reply as { iceServers?: unknown } | null)?.iceServers;
   const rows = Array.isArray(raw) ? raw : raw ? [raw] : [];
   const servers: IceServer[] = [];
   for (const row of rows) {
@@ -43,18 +54,48 @@ export function usable(reply: unknown, relayOnly: boolean): IceServer[] {
   return servers;
 }
 
-async function handle(request: Request): Promise<Response> {
+type Relay = { name: string; ask: (ttl: number) => Promise<Response> };
+
+/// The relay whose secrets are set, or null.
+function chooseRelay(): Relay | null {
   const keyId = Deno.env.get('TURN_KEY_ID')?.trim();
   const token = Deno.env.get('TURN_KEY_API_TOKEN')?.trim();
-  if (request.method === 'GET') return json({ secrets_set: Boolean(keyId && token) });
+  if (keyId && token) {
+    return {
+      name: 'cloudflare',
+      ask: (ttl) =>
+        fetch(
+          `https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(keyId)}/credentials/generate-ice-servers`,
+          {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+            // Nothing about the person goes to the relay.
+            body: JSON.stringify({ ttl }),
+          },
+        ),
+    };
+  }
+  // Copied from a code example, so quotes may have come along.
+  const address = Deno.env.get('METERED_URL')?.trim().replace(/^["'`]|["'`;]+$/g, '');
+  if (address && /^https:\/\/[\w-]+\.metered\.live\/api\/v1\/turn\/credentials\?apiKey=\w+/.test(address)) {
+    return { name: 'metered', ask: () => fetch(address) };
+  }
+  return null;
+}
+
+async function handle(request: Request): Promise<Response> {
+  const relay = chooseRelay();
+  if (request.method === 'GET') {
+    return json({ secrets_set: relay !== null, relay: relay?.name ?? null });
+  }
   if (request.method !== 'POST') return json({ error: 'use POST' }, 405);
 
   const person = request.headers.get('Authorization');
   const call = (await request.json().catch(() => null))?.call;
   if (!person) return json({ error: 'sign in first' }, 401);
   if (typeof call !== 'string' || !uuid.test(call)) return json({ error: 'no such call' }, 400);
-  if (!keyId || !token) {
-    console.error('TURN_KEY_ID or TURN_KEY_API_TOKEN is not set');
+  if (!relay) {
+    console.error('No relay secrets are set, or METERED_URL is not a Metered address');
     return json({ error: 'calling is not set up on the server' }, 503);
   }
 
@@ -75,22 +116,14 @@ async function handle(request: Request): Promise<Response> {
   const ticket = (await ticketReply.json()) as { ttl: number; relay_only: boolean };
   const relayOnly = ticket.relay_only !== false;
 
-  const reply = await fetch(
-    `https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(keyId)}/credentials/generate-ice-servers`,
-    {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      // Nothing about the person goes to Cloudflare.
-      body: JSON.stringify({ ttl: ticket.ttl }),
-    },
-  );
+  const reply = await relay.ask(ticket.ttl);
   if (!reply.ok) {
-    console.error(`Cloudflare answered ${reply.status}`);
+    console.error(`${relay.name} answered ${reply.status}`);
     return json({ error: `the relay refused (${reply.status})` }, 502);
   }
   const servers = usable(await reply.json(), relayOnly);
   if (!servers.some((server) => server.credential)) {
-    console.error('Cloudflare sent no relay');
+    console.error(`${relay.name} sent no relay`);
     return json({ error: 'the relay sent nothing to use' }, 502);
   }
   return json({ servers, relay_only: relayOnly });
@@ -100,7 +133,8 @@ Deno.serve(async (request: Request) => {
   try {
     return await handle(request);
   } catch (error) {
-    console.error(String(error));
+    // Only the kind of error: the text could hold an address with a key in it.
+    console.error(error instanceof Error ? error.name : 'unknown error');
     return json({ error: 'the relay could not be reached' }, 502);
   }
 });
