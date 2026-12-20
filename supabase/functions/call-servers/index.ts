@@ -5,7 +5,7 @@
 //   Cloudflare (a new password for every call, needs a payment card)
 //     TURN_KEY_ID         the Turn Token ID of the TURN key
 //     TURN_KEY_API_TOKEN  its API Token
-//   Metered Open Relay (20 GB a month without a card, for testing)
+//   Metered (500 MB a month without a card, 20 GB with one, for testing)
 //     METERED_URL         https://<app>.metered.live/api/v1/turn/credentials?apiKey=<key>
 // When both are there, Cloudflare is used.
 //

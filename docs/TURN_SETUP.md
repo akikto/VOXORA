@@ -17,7 +17,7 @@ update public.call_config set value = 'true' where key = 'relay_only';
 
 বন্ধ করতে `relay_provider` আবার `''` করুন। Password ৬ ঘণ্টা চলে (`relay_ttl_seconds`), একটা কল তার বেশি চলে না। সমস্যা হলে function-এর **Logs** দেখুন: `cloudflare answered 401` মানে token ভুল।
 
-## টেস্টের জন্য: Metered Open Relay (কার্ড লাগে না, মাসে ২০ GB)
+## টেস্টের জন্য: Metered (কার্ড ছাড়া মাসে ৫০০ MB, কার্ড দিলে ২০ GB)
 
 Cloudflare কার্ড চায়, তাই এখন এটা দিয়ে শুরু। উপরের ধাপগুলোই, শুধু ১ ও ২ বদলে:
 
