@@ -180,6 +180,45 @@ void main() {
       expect(ice.servers.last.username, isNull);
     });
 
+    test('the managed relay is asked only when the server says so', () async {
+      var asked = 0;
+      Future<dynamic> relay() async {
+        asked++;
+        return {
+          'relay_only': true,
+          'servers': [
+            {
+              'urls': ['turn:relay.example:3478'],
+              'username': 'u',
+              'credential': 'c',
+            },
+          ],
+        };
+      }
+
+      final own = await loadIceConfig(
+        () async => {
+          'relay_only': false,
+          'servers': [
+            {
+              'urls': ['stun:s.example:3478'],
+            },
+          ],
+        },
+        relay,
+      );
+      expect(own.servers.single.urls.single, 'stun:s.example:3478');
+      expect(asked, 0);
+
+      final managed = await loadIceConfig(
+        () async => {'managed': true, 'relay_only': true, 'servers': <dynamic>[]},
+        relay,
+      );
+      expect(managed.servers.single.credential, 'c');
+      expect(managed.relayOnly, isTrue);
+      expect(asked, 1);
+    });
+
     test('a missing relay-only choice means relay only', () {
       expect(parseIceConfig({'servers': <dynamic>[]}).relayOnly, isTrue);
       expect(

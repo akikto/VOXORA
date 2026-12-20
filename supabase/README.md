@@ -1,6 +1,6 @@
 # VOXORA database
 
-আটটা migration, **এই ক্রমে** চালাতে হবে:
+দশটা migration, **এই ক্রমে** চালাতে হবে:
 
 1. `migrations/0001_safety_and_admin.sql`: block, report, admin staff, অপরিবর্তনীয় audit log এবং admin-এর সব কাজের function।
 2. `migrations/0002_matching_and_presence.sql`: Online/Idle/Searching/Ringing/Busy অবস্থা, search request, matching, Smart Matching, Continuous Search।
@@ -11,10 +11,11 @@
 7. `migrations/0007_supabase_where_rule.sql`: আসল Supabase-এ poll আটকে যাওয়ার সংশোধন। **নিয়ম:** কোনো function-এ `WHERE` ছাড়া `UPDATE` বা `DELETE` লেখা যাবে না, অ্যাপ থেকে চালালে Supabase আটকে দেয়। `97_supabase_rules_test.sql` এটা ধরে।
 8. `migrations/0008_reconnecting.sql`: লম্বা কলে বারবার আবার জোড়ার জন্য বেশি signal-এর অনুমতি।
 9. `migrations/0009_names_and_speed.sql`: ডাকনামে ফোন নম্বর বা অদৃশ্য লেখা বন্ধ, আর অনেক পুরোনো কল জমলেও search দ্রুত রাখার index। কিছু মোছে না; ফেরানোর নিয়ম file-এর ওপরে লেখা আছে।
+10. `migrations/0010_managed_relay.sql`: Cloudflare-এর TURN ব্যবহারের ব্যবস্থা। চালু না করা পর্যন্ত কিছু বদলায় না।
 
 ## Supabase-এ বসানো
 
-1. Supabase project খুলে **SQL Editor**-এ `0001` থেকে `0009` এক এক করে, এই ক্রমেই, পুরো লেখা বসিয়ে **Run** দিন।
+1. Supabase project খুলে **SQL Editor**-এ `0001` থেকে `0010` এক এক করে, এই ক্রমেই, পুরো লেখা বসিয়ে **Run** দিন।
 2. **Authentication → MFA**-তে TOTP চালু করুন।
 3. প্রথম super admin বানাতে SQL Editor-এ চালান (নিজের auth user-এর id দিন):
 
@@ -104,6 +105,7 @@ Wallet-এর নিয়ম: টাকা শুধু পয়সায় (
 | কাজ | Function |
 |---|---|
 | TURN server ও এক ঘণ্টার password | `ice_servers(call)` |
+| Cloudflare-এর TURN চালু থাকলে: password আনে Edge Function `call-servers`, অনুমতি দেয় | `relay_ticket(call)` |
 | WebRTC বার্তা পাঠানো / পড়া | `send_signal(call, kind, payload)` / `poll_signals(call, after_id)` |
 | এই ফোন অপর পক্ষকে শুনছে কি না | `report_media(call, state)` |
 

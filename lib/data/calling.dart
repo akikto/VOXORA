@@ -52,7 +52,7 @@ class IceConfig {
 /// Everything a phone asks of the server to set up the sound of one call.
 /// Each call throws a BackendException when it does not work.
 abstract interface class CallLineApi {
-  /// TURN and STUN servers with a password that stops working after an hour.
+  /// TURN and STUN servers with a password that stops working after some hours.
   Future<IceConfig> iceServers(String callId);
 
   Future<void> sendSignal(String callId, OutgoingSignal signal);
@@ -85,6 +85,19 @@ IceConfig parseIceConfig(Map<String, dynamic> json) {
   }
   // When the server does not say, hide the addresses: that is the safe side.
   return IceConfig(servers: servers, relayOnly: json['relay_only'] != false);
+}
+
+/// Asks the database first. When the relay is run by someone else, the answer
+/// says so, and [askRelay] gets the password from there.
+Future<IceConfig> loadIceConfig(
+  Future<dynamic> Function() ask,
+  Future<dynamic> Function() askRelay,
+) async {
+  var reply = Map<String, dynamic>.from(await ask() as Map);
+  if (reply['managed'] == true) {
+    reply = Map<String, dynamic>.from(await askRelay() as Map);
+  }
+  return parseIceConfig(reply);
 }
 
 /// Messages of a kind this app does not know are skipped.

@@ -1,7 +1,7 @@
 name: voxora
 description: "VOXORA. Your Voice. Your Connection. Voice calls matched by mood, role and advice topic."
 publish_to: 'none'
-version: 0.9.4+14
+version: 0.9.5+15
 
 environment:
   sdk: ^3.13.0

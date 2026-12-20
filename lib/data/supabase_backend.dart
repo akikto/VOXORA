@@ -45,6 +45,8 @@ class SupabaseBackend implements Backend, MatchingApi, CallLineApi {
       throw BackendException(BackendProblem.signInFailed, e.message);
     } on PostgrestException catch (e) {
       throw BackendException(BackendProblem.rejected, e.message);
+    } on FunctionException catch (e) {
+      throw BackendException(BackendProblem.rejected, '${e.details}');
     } catch (e) {
       // No connection, a timeout, or a reply that could not be read.
       throw BackendException(BackendProblem.offline, '$e');
@@ -236,13 +238,18 @@ class SupabaseBackend implements Backend, MatchingApi, CallLineApi {
   // ------------------------------------------------------------------ Voice
 
   @override
-  Future<IceConfig> iceServers(String callId) => _run(() async {
-    final reply = await _client.rpc<dynamic>(
-      'ice_servers',
-      params: {'call': callId},
-    );
-    return parseIceConfig(Map<String, dynamic>.from(reply as Map));
-  });
+  Future<IceConfig> iceServers(String callId) => _run(
+    () => loadIceConfig(
+      () => _client.rpc<dynamic>('ice_servers', params: {'call': callId}),
+      () async {
+        final reply = await _client.functions.invoke(
+          'call-servers',
+          body: {'call': callId},
+        );
+        return reply.data;
+      },
+    ),
+  );
 
   @override
   Future<void> sendSignal(String callId, OutgoingSignal signal) => _run(

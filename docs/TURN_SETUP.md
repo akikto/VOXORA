@@ -1,5 +1,24 @@
 # TURN server বসানো (কলের আওয়াজের জন্য)
 
+দুটো পথ: **Cloudflare-এর TURN** (দেখাশোনা লাগে না, পরামর্শ) অথবা **নিজের coturn** (নিচে)।
+
+## পথ ক: Cloudflare
+
+1. Cloudflare dashboard → **Realtime → TURN Server → Create**। **Turn Token ID** আর **API Token** copy করুন। API Token গোপন: অ্যাপে, GitHub-এ বা chat-এ দেবেন না।
+2. Supabase → **Edge Functions → Secrets**: `TURN_KEY_ID` (Turn Token ID) ও `TURN_KEY_API_TOKEN` (API Token)।
+3. Supabase → **Edge Functions**-এ `call-servers` নামে function বানিয়ে `supabase/functions/call-servers/index.ts`-এর পুরো লেখা বসিয়ে deploy করুন। **Verify JWT with legacy secret** বন্ধ রাখুন: কে চাইছে সেটা database নিজে দেখে (`relay_ticket`)।
+4. Browser-এ `https://<project>.supabase.co/functions/v1/call-servers` খুললে `{"secrets_set":true}` দেখাবে।
+5. SQL Editor-এ `0010_managed_relay.sql`, তারপর দুই ফোনে 0.9.5 বা নতুন অ্যাপ বসিয়ে চালু করুন:
+
+```sql
+update public.call_config set value = 'cloudflare' where key = 'relay_provider';
+update public.call_config set value = 'true' where key = 'relay_only';
+```
+
+বন্ধ করতে `relay_provider` আবার `''` করুন। Password ৬ ঘণ্টা চলে (`relay_ttl_seconds`), একটা কল তার বেশি চলে না। সমস্যা হলে function-এর **Logs** দেখুন: `Cloudflare answered 401` মানে token ভুল।
+
+## পথ খ: নিজের coturn
+
 দুই ফোনের মাঝে আওয়াজ পাঠাতে TURN server লাগে। এখানে coturn ধরা হয়েছে। VOXORA ডিফল্টে **relay only** চালায়, মানে কেউ কারো IP ঠিকানা দেখে না, আর সব আওয়াজ আপনার server দিয়ে যায়। এক কলে প্রায় ৮০ kbps লাগে, তাই ছোট VPS-এ কয়েকশো একসঙ্গে চলে।
 
 ## ১. Server

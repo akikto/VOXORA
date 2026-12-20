@@ -1500,6 +1500,11 @@ Agent-কে বলুন সব মান `design_system/` token হিসে�
 - Admin পাতা: একটাই library, নির্দিষ্ট fingerprint-এ; তথ্য যায় শুধু Supabase-এ (CSP)।
 - `build.yml`: `TEST_KEYSTORE_BASE64` secret থাকলে সব টেস্ট APK একই চাবিতে সই হয়।
 
+**0.9.5 (Cloudflare TURN, মালিকের অনুমোদন ২০২৬-১২-২০)**
+- `0010_managed_relay.sql` ও Edge Function `call-servers`: Cloudflare-এর কাছ থেকে প্রতি কলে অল্প সময়ের TURN password। গোপন token শুধু Supabase-এর secret-এ। Cloudflare-কে ব্যবহারকারীর কোনো পরিচয় পাঠানো হয় না।
+- Password পায় শুধু চলমান কলের দুজন, এক কলে সর্বোচ্চ ২০০ বার।
+- নিজের coturn-এর পথও আগের মতোই চলে।
+
 ## 4.6 অনুমোদন
 
 D18 (পরামর্শ ফিচার) ও D19 (“একা লাগছে” mood) অনুমোদিত; উপরের তালিকায় আছে।
