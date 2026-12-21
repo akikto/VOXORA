@@ -74,7 +74,9 @@ class FakeAudio extends CallAudio {
   Object? startError;
   final received = <Signal>[];
   bool? muted;
-  bool? speaker;
+  SoundOutput? output;
+  Set<SoundOutput> available = {SoundOutput.phone, SoundOutput.speaker};
+  bool? get speaker => output == null ? null : output == SoundOutput.speaker;
   bool closed = false;
 
   @override
@@ -99,7 +101,10 @@ class FakeAudio extends CallAudio {
   void setMuted(bool value) => muted = value;
 
   @override
-  Future<void> setSpeaker({required bool on}) async => speaker = on;
+  Future<Set<SoundOutput>> outputs() async => available;
+
+  @override
+  Future<void> setOutput(SoundOutput value) async => output = value;
 
   @override
   Future<void> close() async => closed = true;
@@ -132,6 +137,7 @@ Future<(AppState, FakeVoiceServer, FakeAudio)> inAVoiceCall({
   bool caller = true,
   bool iceFails = false,
   List<FakeAudio>? made,
+  Set<SoundOutput>? outputs,
 }) async {
   final server = FakeVoiceServer()..iceFails = iceFails;
   final engines = made ?? <FakeAudio>[];
@@ -143,6 +149,7 @@ Future<(AppState, FakeVoiceServer, FakeAudio)> inAVoiceCall({
     backend: backend,
     audioFactory: () {
       final audio = FakeAudio();
+      if (outputs != null) audio.available = outputs;
       engines.add(audio);
       return audio;
     },
@@ -452,7 +459,7 @@ void main() {
     test('mute and speaker go to the sound', () async {
       await session.start();
       session.setMuted(true);
-      await session.setSpeaker(on: true);
+      await session.setOutput(SoundOutput.speaker);
       expect(audio.muted, isTrue);
       expect(audio.speaker, isTrue);
     });
@@ -574,6 +581,46 @@ void main() {
       expect(audio.speaker, isTrue);
       state.toggleMute();
       expect(audio.muted, isFalse);
+    });
+
+    test('without earbuds the button goes between the ear and the speaker', () async {
+      final (state, _, audio) = await inAVoiceCall();
+      await pumpEventQueue();
+      expect(state.soundOutput, SoundOutput.phone);
+      state.toggleSpeaker();
+      expect(state.soundOutput, SoundOutput.speaker);
+      state.toggleSpeaker();
+      await pumpEventQueue();
+      expect(state.soundOutput, SoundOutput.phone);
+      expect(audio.output, SoundOutput.phone);
+    });
+
+    test('with earbuds the call starts there and the speaker is still reached', () async {
+      final (state, _, audio) = await inAVoiceCall(
+        outputs: {SoundOutput.phone, SoundOutput.speaker, SoundOutput.bluetooth},
+      );
+      await pumpEventQueue();
+      expect(state.soundOutput, SoundOutput.bluetooth);
+      final seen = <SoundOutput>[];
+      for (var i = 0; i < 3; i++) {
+        state.toggleSpeaker();
+        await pumpEventQueue();
+        seen.add(audio.output!);
+      }
+      expect(seen, [SoundOutput.phone, SoundOutput.speaker, SoundOutput.bluetooth]);
+    });
+
+    test('when the earbuds go away the sound is shown at the ear', () async {
+      final (state, _, audio) = await inAVoiceCall(
+        outputs: {SoundOutput.phone, SoundOutput.speaker, SoundOutput.bluetooth},
+      );
+      await pumpEventQueue();
+      audio.available = {SoundOutput.phone, SoundOutput.speaker};
+      state.toggleSpeaker(); // to the ear
+      state.toggleSpeaker(); // to the speaker
+      await pumpEventQueue();
+      expect(state.soundOutput, SoundOutput.speaker);
+      expect(state.soundOutputs, isNot(contains(SoundOutput.bluetooth)));
     });
 
     test('hanging up closes the sound', () async {

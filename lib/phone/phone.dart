@@ -13,6 +13,11 @@ abstract interface class Phone {
   Future<void> callStarted({required String title, required String text});
 
   Future<void> callEnded();
+
+  /// Android 12 and later ask the person once before an app may use their
+  /// Bluetooth earbuds. Without it the sound can go to earbuds that the app
+  /// cannot see or move it away from.
+  Future<void> askForBluetooth();
 }
 
 class AndroidPhone implements Phone {
@@ -43,4 +48,7 @@ class AndroidPhone implements Phone {
 
   @override
   Future<void> callEnded() => _tell('callEnded');
+
+  @override
+  Future<void> askForBluetooth() => _tell('askForBluetooth');
 }

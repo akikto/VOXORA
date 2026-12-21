@@ -30,7 +30,7 @@ billed per minute from a wallet (test money only so far).
 | Admin page | `admin/index.html` | Static page, not hosted yet, no super admin created |
 | Builds | `.github/workflows/build.yml`, `database.yml` | Repo `akikto/VOXORA` (public). Analyze, tests, screenshots, APK |
 
-Version in `pubspec.yaml`: **0.9.5+15**.
+Version in `pubspec.yaml`: **0.9.6+16**.
 
 ## Live settings (Supabase)
 
@@ -57,15 +57,15 @@ Two phones, both on mobile data: matching, ringing, answering, clock and
 
 ## Open work, in order
 
-1. **Bluetooth bug (not started, owner has not approved yet).** With a
+1. **Bluetooth bug: fixed in 0.9.6, not yet tried on a phone.** With a
    Bluetooth device connected, no sound was heard even with Speaker on.
    Cause: `flutter_webrtc`'s `AudioSwitchManager` always puts
-   `BluetoothHeadset` first in its preferred list, and the app never asks for
-   the runtime permission `BLUETOOTH_CONNECT` (it is already in the manifest),
-   so routing cannot work on Android 12+. Plan: ask for it with the microphone;
-   Speaker must always force the loudspeaker; show and switch the current
-   output (Phone / Speaker / Bluetooth); work without the permission too.
-   Needs a test on a real phone with Bluetooth on.
+   `BluetoothHeadset` first, and the app never asked for `BLUETOOTH_CONNECT`.
+   Now: the app asks once (Android 12+) when the person goes online or
+   searches; the sound button goes Bluetooth → headphones → ear → speaker and
+   shows where the sound is; "speaker" and "ear" are also forced through
+   Android itself (`SoundRoute.kt`, `setCommunicationDevice`), so they work
+   without the permission. Test: earbuds connected, call, tap the button.
 2. **Firebase push**, so a closed app still rings (`push-incoming`, `lib/push/`).
 3. **No charge when connected without sound** (seen in the Bluetooth case).
 4. **Before strangers use the app:** replace the Metered key (it was shown in

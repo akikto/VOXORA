@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../call/call_audio.dart' show SoundOutput;
 import '../l10n/l10n.dart';
 import '../state/providers.dart';
 import '../models.dart';
@@ -52,7 +53,12 @@ class CallScreen extends ConsumerWidget {
                     ),
                     VoxRoundButton(
                       icon: VoxIcon.speaker,
-                      label: l10n.speaker,
+                      label: switch (state.soundOutput) {
+                        SoundOutput.speaker => l10n.speaker,
+                        SoundOutput.phone => l10n.soundPhone,
+                        SoundOutput.bluetooth => l10n.soundBluetooth,
+                        SoundOutput.headset => l10n.soundHeadphones,
+                      },
                       selected: state.speakerOn,
                       color: state.speakerOn
                           ? VoxColors.onDark

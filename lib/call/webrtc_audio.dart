@@ -4,6 +4,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import '../data/calling.dart';
 import 'call_audio.dart';
+import 'sound_route.dart';
 
 /// The real sound: WebRTC, audio only, with DTLS-SRTP encryption. It never
 /// touches the network itself except through the servers it is given, and it
@@ -184,8 +185,40 @@ class WebRtcCallAudio extends CallAudio {
   }
 
   @override
-  Future<void> setSpeaker({required bool on}) =>
-      Helper.setSpeakerphoneOn(on);
+  Future<Set<SoundOutput>> outputs() async {
+    final found = {SoundOutput.phone, SoundOutput.speaker};
+    // The names are the ones flutter_webrtc gives on Android.
+    for (final device in await Helper.audiooutputs) {
+      switch (device.deviceId) {
+        case 'bluetooth':
+          found.add(SoundOutput.bluetooth);
+        case 'wired-headset':
+          found.add(SoundOutput.headset);
+      }
+    }
+    return found;
+  }
+
+  @override
+  Future<void> setOutput(SoundOutput output) async {
+    switch (output) {
+      case SoundOutput.speaker:
+        await Helper.setSpeakerphoneOn(true);
+      case SoundOutput.phone:
+        await Helper.selectAudioOutput('earpiece');
+      case SoundOutput.bluetooth:
+        await routeSound(SoundOutput.bluetooth);
+        await Helper.selectAudioOutput('bluetooth');
+      case SoundOutput.headset:
+        await routeSound(SoundOutput.headset);
+        await Helper.selectAudioOutput('wired-headset');
+    }
+    // flutter_webrtc puts Bluetooth first even when the loudspeaker is asked
+    // for, so Android itself is told last.
+    if (output == SoundOutput.speaker || output == SoundOutput.phone) {
+      await routeSound(output);
+    }
+  }
 
   @override
   Future<void> close() async {

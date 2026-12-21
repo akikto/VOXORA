@@ -1,5 +1,21 @@
 import '../data/calling.dart';
 
+/// Where the other person's voice comes out. The order is the order a tap on
+/// the sound button goes through.
+enum SoundOutput {
+  /// Earbuds, a headset or a car, over Bluetooth.
+  bluetooth,
+
+  /// Headphones on a cable.
+  headset,
+
+  /// The small speaker at the ear.
+  phone,
+
+  /// The loudspeaker.
+  speaker,
+}
+
 /// Why the sound could not start.
 enum VoiceProblem { microphone, other }
 
@@ -31,7 +47,12 @@ abstract class CallAudio {
 
   void setMuted(bool muted);
 
-  Future<void> setSpeaker({required bool on});
+  /// Where the sound can go right now. Always holds [SoundOutput.phone] and
+  /// [SoundOutput.speaker].
+  Future<Set<SoundOutput>> outputs();
+
+  /// Sends the sound there. The loudspeaker always wins, even over Bluetooth.
+  Future<void> setOutput(SoundOutput output);
 
   /// Closes the microphone and the connection. Safe to call twice.
   Future<void> close();

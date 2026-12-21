@@ -138,7 +138,10 @@ class AppState extends ChangeNotifier {
   bool inCall = false;
   int callSeconds = 0;
   bool muted = false;
-  bool speakerOn = false;
+  /// Where the sound of the call goes, and where it could go.
+  SoundOutput soundOutput = SoundOutput.phone;
+  Set<SoundOutput> soundOutputs = {SoundOutput.phone, SoundOutput.speaker};
+  bool get speakerOn => soundOutput == SoundOutput.speaker;
   CallRating? rating;
 
   // Voice (P4)
@@ -1068,7 +1071,8 @@ class AppState extends ChangeNotifier {
     inCall = true;
     callSeconds = 0;
     muted = false;
-    speakerOn = false;
+    soundOutput = SoundOutput.phone;
+    soundOutputs = {SoundOutput.phone, SoundOutput.speaker};
     rating = null;
     reportReason = null;
     reported = false;
@@ -1146,10 +1150,41 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The next place for the sound: Bluetooth, headphones, the ear, the
+  /// loudspeaker, then round again. Without Bluetooth or headphones this is
+  /// the ear and the loudspeaker in turn.
   void toggleSpeaker() {
-    speakerOn = !speakerOn;
+    final places = [
+      for (final place in SoundOutput.values)
+        if (soundOutputs.contains(place)) place,
+    ];
+    final at = places.indexOf(soundOutput);
+    soundOutput = places[(at + 1) % places.length];
     final session = _session;
-    if (session != null) unawaited(session.setSpeaker(on: speakerOn));
+    if (session != null) {
+      unawaited(session.setOutput(soundOutput));
+      // Earbuds may have come or gone since the last look.
+      unawaited(_lookForOutputs(session));
+    }
+    notifyListeners();
+  }
+
+  /// Finds out where the sound can go. At the start of a call the phone itself
+  /// prefers Bluetooth, then headphones, then the ear.
+  Future<void> _lookForOutputs(CallSession session, {bool first = false}) async {
+    final found = await session.outputs();
+    if (!identical(_session, session)) return;
+    soundOutputs = found;
+    if (first) {
+      soundOutput = found.contains(SoundOutput.bluetooth)
+          ? SoundOutput.bluetooth
+          : found.contains(SoundOutput.headset)
+          ? SoundOutput.headset
+          : SoundOutput.phone;
+    } else if (!found.contains(soundOutput)) {
+      // The earbuds went away, and Android moved the sound to the ear.
+      soundOutput = SoundOutput.phone;
+    }
     notifyListeners();
   }
 
@@ -1661,6 +1696,7 @@ class AppState extends ChangeNotifier {
         if (!identical(_session, session)) return;
         microphoneOpen = true;
         notifyListeners();
+        unawaited(_lookForOutputs(session, first: true));
       },
     );
     _session = session;

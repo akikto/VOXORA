@@ -199,12 +199,22 @@ class CallSession {
     if (!_closed) audio.setMuted(muted);
   }
 
-  Future<void> setSpeaker({required bool on}) async {
+  Future<Set<SoundOutput>> outputs() async {
+    const always = {SoundOutput.phone, SoundOutput.speaker};
+    if (_closed) return always;
+    try {
+      return {...always, ...await audio.outputs()};
+    } catch (_) {
+      return always;
+    }
+  }
+
+  Future<void> setOutput(SoundOutput output) async {
     if (_closed) return;
     try {
-      await audio.setSpeaker(on: on);
+      await audio.setOutput(output);
     } catch (_) {
-      // The phone refused to change the speaker. The call goes on.
+      // The phone refused to move the sound. The call goes on.
     }
   }
 

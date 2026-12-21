@@ -31,6 +31,10 @@ class FakePhone implements Phone {
 
   @override
   Future<void> callEnded() async => log.add('over');
+
+  @override
+  Future<void> askForBluetooth() async => bluetoothAsked++;
+  int bluetoothAsked = 0;
 }
 
 LiveCall talking() => LiveCall(
@@ -86,6 +90,7 @@ void main() {
       expect(state.screen, AppScreen.incoming);
       state.tick();
       expect(phone.log, ['ring'], reason: 'asked once, not every second');
+      expect(phone.bluetoothAsked, 1, reason: 'asked when calls were wanted');
 
       // Hidden: the notification takes over. Back again: the app rings.
       state
@@ -98,8 +103,10 @@ void main() {
 
     test('stays awake while the call has the microphone', () async {
       final (state, server, _, phone) = await open();
+      expect(phone.bluetoothAsked, 0, reason: 'not before anything is done');
       state.findByMood();
       expect(phone.log, isEmpty);
+      expect(phone.bluetoothAsked, 1, reason: 'asked before the first call');
       server.now = LiveState(call: talking());
       await pumpEventQueue();
       expect(state.screen, AppScreen.call);
@@ -110,6 +117,7 @@ void main() {
       await pumpEventQueue();
       expect(phone.log, ['call: Call', 'over']);
       expect(state.microphoneOpen, isFalse);
+      expect(phone.bluetoothAsked, 1, reason: 'asked only once');
     });
   });
 

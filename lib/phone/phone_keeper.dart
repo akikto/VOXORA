@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../models.dart' show AppScreen;
 import '../state/app_state.dart';
 import 'phone.dart';
 
@@ -16,8 +17,15 @@ class PhoneKeeper {
 
   bool _ringing = false;
   bool _talking = false;
+  bool _askedBluetooth = false;
 
   void update() {
+    // Before the first call: once the microphone is in use, Android would
+    // drop a second question asked at the same time.
+    if (!_askedBluetooth && (state.online || state.screen == AppScreen.search)) {
+      _askedBluetooth = true;
+      unawaited(phone.askForBluetooth());
+    }
     final ringing = state.isRinging;
     if (ringing != _ringing) {
       _ringing = ringing;
