@@ -30,7 +30,7 @@ billed per minute from a wallet (test money only so far).
 | Admin page | `admin/index.html` | Static page, not hosted yet, no super admin created |
 | Builds | `.github/workflows/build.yml`, `database.yml` | Repo `akikto/VOXORA` (public). Analyze, tests, screenshots, APK |
 
-Version in `pubspec.yaml`: **0.9.7+17**.
+Version in `pubspec.yaml`: **0.9.8+18**.
 
 ## Live settings (Supabase)
 
@@ -68,7 +68,15 @@ Two phones, both on mobile data: matching, ringing, answering, clock and
    Android itself (`SoundRoute.kt`, `setCommunicationDevice`), so they work
    without the permission. Test: earbuds connected, call, tap the button.
 2. **Firebase push**, so a closed app still rings (`push-incoming`, `lib/push/`).
-3. **No charge when connected without sound** (seen in the Bluetooth case).
+   The code is complete; only the owner's setup is missing (Firebase project,
+   `GOOGLE_SERVICES_JSON` GitHub secret, `FCM_SERVICE_ACCOUNT` Supabase secret,
+   deploy `push-incoming`, a Database Webhook on `push_outbox` insert). Steps
+   are in `README.md` and `supabase/README.md`.
+3. **No charge when connected without sound: done in 0.9.8.** A phone says
+   "connected" only while sound packets from the other phone arrive
+   (`lib/call/sound_watch.dart`, WebRTC `getStats`); 3 s without packets
+   means "reconnecting", which stops the server's clock. Sound that arrives
+   but goes to earbuds nobody wears cannot be detected.
 4. **Before strangers use the app:** replace the Metered key (it was shown in
    chat) or move to Cloudflare TURN (needs a card; 1,000 GB/month free);
    500 MB is only about 5–10 hours of talk. Keep `relay_only = 'true'`.

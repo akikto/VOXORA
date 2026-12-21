@@ -5,6 +5,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import '../data/calling.dart';
 import 'call_audio.dart';
 import 'sound_route.dart';
+import 'sound_watch.dart';
 
 /// The real sound: WebRTC, audio only, with DTLS-SRTP encryption. It never
 /// touches the network itself except through the servers it is given, and it
@@ -16,6 +17,8 @@ class WebRtcCallAudio extends CallAudio {
   bool _remoteSet = false;
   bool _muted = false;
   bool _closed = false;
+  final _watch = SoundWatch();
+  Timer? _looking;
 
   /// Counts the caller's offers. The answer carries the number back, so an
   /// answer to an offer that has been replaced is thrown away.
@@ -65,8 +68,12 @@ class WebRtcCallAudio extends CallAudio {
     };
     pc.onConnectionState = (state) {
       final mapped = _map(state);
-      if (mapped != null) onState?.call(mapped);
+      if (mapped == null) return;
+      // "Connected" waits until sound actually arrives (SoundWatch).
+      final report = _watch.link(mapped);
+      if (report != null) onState?.call(report);
     };
+    _looking = Timer.periodic(const Duration(seconds: 1), (_) => _look(pc));
     // A call starts at the ear, not on the loudspeaker.
     unawaited(Helper.setSpeakerphoneOn(false));
 
@@ -220,9 +227,31 @@ class WebRtcCallAudio extends CallAudio {
     }
   }
 
+  /// Counts the sound packets that came in from the other phone.
+  Future<void> _look(RTCPeerConnection pc) async {
+    if (_closed) return;
+    int? packets;
+    try {
+      for (final report in await pc.getStats()) {
+        if (report.type != 'inbound-rtp') continue;
+        final values = report.values;
+        if ((values['kind'] ?? values['mediaType']) != 'audio') continue;
+        final count = values['packetsReceived'];
+        packets = count is num ? count.toInt() : int.tryParse('$count');
+      }
+    } catch (_) {
+      packets = null;
+    }
+    if (_closed) return;
+    final report = _watch.look(packets);
+    if (report != null) onState?.call(report);
+  }
+
   @override
   Future<void> close() async {
     _closed = true;
+    _looking?.cancel();
+    _looking = null;
     final pc = _pc;
     final mic = _mic;
     _pc = null;
