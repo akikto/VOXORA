@@ -14,7 +14,7 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private companion object {
-        const val BLUETOOTH_REQUEST = 7441
+        const val CALL_PERMISSIONS_REQUEST = 7441
     }
 
     private lateinit var ringer: Ringer
@@ -42,7 +42,7 @@ class MainActivity : FlutterActivity() {
                         applicationContext,
                         call.argument<String>("to") ?: "auto",
                     )
-                    "askForBluetooth" -> askForBluetooth()
+                    "askForCallPermissions" -> askForCallPermissions()
                     else -> {
                         result.notImplemented()
                         return@setMethodCallHandler
@@ -52,15 +52,25 @@ class MainActivity : FlutterActivity() {
             }
     }
 
-    /** Asked once on Android 12 and later, never again after a "no". */
-    private fun askForBluetooth() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-        val permission = Manifest.permission.BLUETOOTH_CONNECT
-        if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) return
+    /**
+     * The microphone and, on Android 12 and later, Bluetooth, in one request
+     * so that Android shows them one after the other. Asked once by the app;
+     * if the microphone was refused, the first call asks for it again.
+     */
+    private fun askForCallPermissions() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        val wanted = mutableListOf(Manifest.permission.RECORD_AUDIO)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            wanted.add(Manifest.permission.BLUETOOTH_CONNECT)
+        }
+        val missing = wanted.filter {
+            checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (missing.isEmpty()) return
         val asked = getPreferences(MODE_PRIVATE)
-        if (asked.getBoolean("bluetooth_asked", false)) return
-        asked.edit().putBoolean("bluetooth_asked", true).apply()
-        requestPermissions(arrayOf(permission), BLUETOOTH_REQUEST)
+        if (asked.getBoolean("call_permissions_asked", false)) return
+        asked.edit().putBoolean("call_permissions_asked", true).apply()
+        requestPermissions(missing.toTypedArray(), CALL_PERMISSIONS_REQUEST)
     }
 
     override fun onDestroy() {

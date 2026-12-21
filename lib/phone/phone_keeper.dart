@@ -17,14 +17,17 @@ class PhoneKeeper {
 
   bool _ringing = false;
   bool _talking = false;
-  bool _askedBluetooth = false;
+  bool _askedPermissions = false;
 
   void update() {
-    // Before the first call: once the microphone is in use, Android would
-    // drop a second question asked at the same time.
-    if (!_askedBluetooth && (state.online || state.screen == AppScreen.search)) {
-      _askedBluetooth = true;
-      unawaited(phone.askForBluetooth());
+    // On the home screen, before any call can start: Android's question
+    // covers the screen, so nobody can search until it is answered.
+    if (!_askedPermissions &&
+        (state.screen == AppScreen.home ||
+            state.online ||
+            state.screen == AppScreen.search)) {
+      _askedPermissions = true;
+      unawaited(phone.askForCallPermissions());
     }
     final ringing = state.isRinging;
     if (ringing != _ringing) {

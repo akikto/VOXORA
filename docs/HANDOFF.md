@@ -30,7 +30,7 @@ billed per minute from a wallet (test money only so far).
 | Admin page | `admin/index.html` | Static page, not hosted yet, no super admin created |
 | Builds | `.github/workflows/build.yml`, `database.yml` | Repo `akikto/VOXORA` (public). Analyze, tests, screenshots, APK |
 
-Version in `pubspec.yaml`: **0.9.6+16**.
+Version in `pubspec.yaml`: **0.9.7+17**.
 
 ## Live settings (Supabase)
 
@@ -57,12 +57,13 @@ Two phones, both on mobile data: matching, ringing, answering, clock and
 
 ## Open work, in order
 
-1. **Bluetooth bug: fixed in 0.9.6, not yet tried on a phone.** With a
+1. **Bluetooth bug: fixed in 0.9.6, works on the owner's phones.** With a
    Bluetooth device connected, no sound was heard even with Speaker on.
    Cause: `flutter_webrtc`'s `AudioSwitchManager` always puts
    `BluetoothHeadset` first, and the app never asked for `BLUETOOTH_CONNECT`.
-   Now: the app asks once (Android 12+) when the person goes online or
-   searches; the sound button goes Bluetooth → headphones → ear → speaker and
+   Now (0.9.7): the app asks for the microphone and Bluetooth together, once,
+   on the home screen before any call (asked during a call, a second question
+   can be dropped by Android); the sound button goes Bluetooth → headphones → ear → speaker and
    shows where the sound is; "speaker" and "ear" are also forced through
    Android itself (`SoundRoute.kt`, `setCommunicationDevice`), so they work
    without the permission. Test: earbuds connected, call, tap the button.
