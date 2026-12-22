@@ -82,7 +82,11 @@ class ProblemScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 10),
         VoxButton(
-          label: isBlocked ? l10n.blocked : l10n.block,
+          label: isBlocked
+              ? l10n.blocked
+              : state.inCall
+              ? l10n.endAndBlock
+              : l10n.block,
           tone: ButtonTone.outlineDanger,
           height: 56,
           fontSize: 19,

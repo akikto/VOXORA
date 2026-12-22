@@ -1235,6 +1235,8 @@ class AppState extends ChangeNotifier {
   void toggleBlock(Peer person) {
     if (blocked.remove(person.id) == null) {
       _block(person);
+      // Nobody stays on the line with a person they have just blocked.
+      if (inCall && peer?.id == person.id) endCall();
     } else {
       _sync(
         'block ${person.id}',

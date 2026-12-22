@@ -1,4 +1,4 @@
-# VOXORA: handoff notes (state on 2026-12-21)
+# VOXORA: handoff notes (state on 2026-12-22)
 
 Read this first if you are an AI agent or developer continuing the work.
 Longer history and decisions are in `docs/VOXORA_MASTER.md` (Bengali).
@@ -24,13 +24,13 @@ billed per minute from a wallet (test money only so far).
 |---|---|---|
 | App | `lib/` (Flutter / Dart 3), `android/` (Kotlin) | Riverpod, one `AppState` ChangeNotifier, `flutter_webrtc` for sound |
 | Server | Supabase project `qkhchievzteravdjncpe` | Anonymous sign-in, RLS, SECURITY DEFINER RPCs, app polls `sync_matching()` every 2–3 s |
-| Database | `supabase/migrations/0001`–`0010` | **All ten are applied on the live project** |
+| Database | `supabase/migrations/0001`–`0011` | **All eleven are applied on the live project** |
 | Relay password | Edge Function `supabase/functions/call-servers` | **Deployed**, "Verify JWT with legacy secret" OFF |
-| Push | Edge Function `supabase/functions/push-incoming` | Written and tested, **not set up** (no Firebase project yet) |
+| Push | Edge Function `supabase/functions/push-incoming` | **Deployed and working** (2026-12-22) |
 | Admin page | `admin/index.html` | Static page, not hosted yet, no super admin created |
 | Builds | `.github/workflows/build.yml`, `database.yml` | Repo `akikto/VOXORA` (public). Analyze, tests, screenshots, APK |
 
-Version in `pubspec.yaml`: **0.9.8+18**.
+Version in `pubspec.yaml`: **0.9.9+19**.
 
 ## Live settings (Supabase)
 
@@ -40,8 +40,16 @@ Version in `pubspec.yaml`: **0.9.8+18**.
 - Edge Function secret `METERED_URL` is set (Metered "Global 500 MB" free
   trial plan, no card). Cloudflare secrets `TURN_KEY_ID` / `TURN_KEY_API_TOKEN`
   are not set; when set, Cloudflare wins.
+- `METERED_URL` was replaced on 2026-12-22 and now uses the Metered
+  credential labelled `voxora-3`. A call worked afterwards.
+- Firebase project `voxora-a6c68` (Spark plan), Android app
+  `com.voxora.voxora`.
+- Edge Function secret `FCM_SERVICE_ACCOUNT` is set.
+- Database Webhook `push-incoming`: `public.push_outbox`, Insert, calls the
+  `push-incoming` function with the service key header.
 - GitHub secrets: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `TEST_KEYSTORE_BASE64`
-  (one test signing key, so new APKs install over old ones).
+  (one test signing key, so new APKs install over old ones),
+  `GOOGLE_SERVICES_JSON`.
 
 To go back to the old same-Wi-Fi test mode:
 
@@ -55,6 +63,18 @@ update public.call_config set value = 'false' where key = 'relay_only';
 Two phones, both on mobile data: matching, ringing, answering, clock and
 **two-way sound through the TURN relay** work. Billing counts connected time.
 
+## Proved on real phones (2026-12-22)
+
+- Mobile data off during a call stops the clock; data on resumes it.
+- A closed app rings: the push notification arrives with the ringtone, tapping
+  it opens the app, the call can be answered and sound goes both ways.
+
+## Not confirmed yet
+
+- Metered: only the credential `voxora-3` is needed. Delete or disable any
+  other in the dashboard, then make one test call.
+- That the time without data was left out of the charge.
+
 ## Open work, in order
 
 1. **Bluetooth bug: fixed in 0.9.6, works on the owner's phones.** With a
@@ -67,24 +87,25 @@ Two phones, both on mobile data: matching, ringing, answering, clock and
    shows where the sound is; "speaker" and "ear" are also forced through
    Android itself (`SoundRoute.kt`, `setCommunicationDevice`), so they work
    without the permission. Test: earbuds connected, call, tap the button.
-2. **Firebase push**, so a closed app still rings (`push-incoming`, `lib/push/`).
-   The code is complete; only the owner's setup is missing (Firebase project,
-   `GOOGLE_SERVICES_JSON` GitHub secret, `FCM_SERVICE_ACCOUNT` Supabase secret,
-   deploy `push-incoming`, a Database Webhook on `push_outbox` insert). Steps
-   are in `README.md` and `supabase/README.md`.
+2. **Firebase push: done on 2026-12-22.** See "Live settings" above.
 3. **No charge when connected without sound: done in 0.9.8.** A phone says
    "connected" only while sound packets from the other phone arrive
    (`lib/call/sound_watch.dart`, WebRTC `getStats`); 3 s without packets
    means "reconnecting", which stops the server's clock. Sound that arrives
    but goes to earbuds nobody wears cannot be detected.
-4. **Before strangers use the app:** replace the Metered key (it was shown in
-   chat) or move to Cloudflare TURN (needs a card; 1,000 GB/month free);
-   500 MB is only about 5–10 hours of talk. Keep `relay_only = 'true'`.
+4. **Before strangers use the app:** move to Cloudflare TURN (needs a card;
+   1,000 GB/month free) or a larger plan; all Metered calls share one password
+   and 500 MB is only about 5–10 hours of talk. Keep `relay_only = 'true'`.
 5. From the audit (`docs/VOXORA_MASTER.md`): account recovery, crash
-   reporting, blocking during a call should end it, old match history is never
-   deleted, billed time trusts the phone's own report (check against TURN logs
+   reporting, old match history is never deleted, billed time trusts the phone's own report (check against TURN logs
    before real money), CAPTCHA, release signing and AAB for Play Store, final
    Terms and Privacy, real 18+ check and payment approval.
+
+## 0.9.9: a block ends the call
+
+`0011_block_ends_call.sql` (server) and `toggleBlock` (app). Database tests
+pass locally; the Flutter tests and the APK build have not been run yet, and it
+has not been tried on phones.
 
 ## Running the checks
 

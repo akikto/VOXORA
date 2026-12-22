@@ -282,6 +282,18 @@ void main() {
       expect(state.screen, AppScreen.receipt);
     });
 
+    test('blocking during a call ends it, without a report', () {
+      final state = readyState();
+      connect(state);
+      final person = state.peer!;
+      state
+        ..openProblem()
+        ..toggleBlock(person);
+      expect(state.inCall, isFalse);
+      expect(state.isBlocked(person), isTrue);
+      expect(state.reported, isFalse);
+    });
+
     test('a report needs a reason', () {
       final state = readyState();
       connect(state);

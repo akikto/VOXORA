@@ -219,6 +219,7 @@
   "block": "Block",
   "blocked": "Blocked",
   "blockNote": "You’ll never be matched again, and they won’t be told.",
+  "endAndBlock": "End and block",
   "endBlockReport": "End, block and report",
   "minutes": "{count} min",
   "seconds": "{count} sec",
