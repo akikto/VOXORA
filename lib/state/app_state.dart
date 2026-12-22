@@ -77,6 +77,18 @@ class AppState extends ChangeNotifier {
   /// Set when deleting the account on the server did not work.
   bool deleteFailed = false;
 
+  /// A recovery code just made in Settings. Kept only while it is on screen.
+  String? recoveryCode;
+
+  bool recoveryCodeBusy = false;
+  bool recoveryCodeFailed = false;
+
+  /// True while a recovery code typed on the welcome screen is being checked.
+  bool recoveryBusy = false;
+
+  /// Why the last recovery code did not bring an account back.
+  RecoveryProblem? recoveryProblem;
+
   /// True when a change could not be saved on the server. The change is still
   /// shown on the phone.
   bool syncProblem = false;
@@ -711,8 +723,70 @@ class AppState extends ChangeNotifier {
     _forgetEverything();
   }
 
+  /// Makes a new recovery code; the previous one stops working.
+  Future<void> makeRecoveryCode() async {
+    if (!backend.isRemote || !_hasAccount || recoveryCodeBusy) return;
+    recoveryCodeBusy = true;
+    recoveryCodeFailed = false;
+    recoveryCode = null;
+    notifyListeners();
+    try {
+      recoveryCode = await backend.makeRecoveryCode();
+    } on BackendException {
+      recoveryCodeFailed = true;
+    }
+    recoveryCodeBusy = false;
+    notifyListeners();
+  }
+
+  /// Called when the code leaves the screen, so it is not kept in memory.
+  void forgetRecoveryCode() {
+    recoveryCode = null;
+    recoveryCodeFailed = false;
+  }
+
+  /// Brings an account back on this phone with its recovery code. True when it
+  /// worked; the home screen is then showing.
+  Future<bool> recoverAccount(String code) async {
+    if (!backend.isRemote || recoveryBusy || _hasAccount || setupBusy) {
+      return false;
+    }
+    if (!looksLikeRecoveryCode(code)) {
+      recoveryProblem = RecoveryProblem.wrongCode;
+      notifyListeners();
+      return false;
+    }
+    recoveryBusy = true;
+    recoveryProblem = null;
+    notifyListeners();
+    try {
+      final snapshot = await backend.recoverAccount(code.trim());
+      _apply(snapshot);
+      isAdult = true;
+      acceptedTerms = true;
+      recoveryBusy = false;
+      _hasAccount = true;
+      _go(AppScreen.home);
+      unawaited(_poll());
+      return true;
+    } on RecoveryException catch (e) {
+      recoveryBusy = false;
+      recoveryProblem = e.problem;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  void clearRecoveryProblem() {
+    if (recoveryProblem == null) return;
+    recoveryProblem = null;
+    notifyListeners();
+  }
+
   void _forgetEverything() {
     deleteFailed = false;
+    recoveryCode = null;
+    recoveryProblem = null;
     syncProblem = false;
     _unsaved.clear();
     _newestSave.clear();

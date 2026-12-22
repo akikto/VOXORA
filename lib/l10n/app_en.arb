@@ -253,5 +253,21 @@
   "takeOffers": "Calls from people offering advice",
   "takeOffersHint": "I’m open to hearing social or family advice",
   "incomingSocialGive": "Wants to give social advice",
-  "incomingFamilyGive": "Wants to give family advice"
+  "incomingFamilyGive": "Wants to give family advice",
+  "recoveryCode": "Recovery code",
+  "haveRecoveryCode": "I have a recovery code",
+  "recoveryCodeIntro": "If you lose or change your phone, this code brings back your name, wallet and history on the new phone. Making a new code stops the old one from working.",
+  "recoveryCodeMake": "Make a code",
+  "recoveryCodeTitle": "Your recovery code",
+  "recoveryCodeKeep": "Write this code down and keep it safe. Never show it to anyone: whoever has it can take your account. It will not be shown again.",
+  "recoveryCodeFailed": "The code could not be made. Check your internet and try again.",
+  "copy": "Copy",
+  "copied": "Copied",
+  "cancel": "Cancel",
+  "recoverTitle": "Get your account back",
+  "recoverBody": "Type the recovery code you wrote down. Your old phone will be signed out.",
+  "recoverButton": "Get my account",
+  "recoverWrongCode": "That code is not right. Check it and try again.",
+  "recoverTooMany": "Too many tries. Please wait an hour and try again.",
+  "recoverFailed": "The account could not be moved. Please try again later."
 }

@@ -24,13 +24,14 @@ billed per minute from a wallet (test money only so far).
 |---|---|---|
 | App | `lib/` (Flutter / Dart 3), `android/` (Kotlin) | Riverpod, one `AppState` ChangeNotifier, `flutter_webrtc` for sound |
 | Server | Supabase project `qkhchievzteravdjncpe` | Anonymous sign-in, RLS, SECURITY DEFINER RPCs, app polls `sync_matching()` every 2–3 s |
-| Database | `supabase/migrations/0001`–`0011` | **All eleven are applied on the live project** (`0011` checked 2026-12-22) |
+| Database | `supabase/migrations/0001`–`0012` | `0001`–`0011` are applied on the live project (`0011` checked 2026-12-22). **`0012` (recovery codes) is not applied yet** |
 | Relay password | Edge Function `supabase/functions/call-servers` | **Deployed**, "Verify JWT with legacy secret" OFF |
 | Push | Edge Function `supabase/functions/push-incoming` | **Deployed and working** (2026-12-22) |
+| Recovery | Edge Function `supabase/functions/recover-account` | **Not deployed yet** (0.9.10). "Verify JWT with legacy secret" OFF |
 | Admin page | `admin/index.html` | Static page, not hosted yet, no super admin created |
 | Builds | `.github/workflows/build.yml`, `database.yml` | Repo `akikto/VOXORA` (public). Analyze, tests, screenshots, APK |
 
-Version in `pubspec.yaml`: **0.9.9+19**.
+Version in `pubspec.yaml`: **0.9.10+20**.
 
 ## Live settings (Supabase)
 
@@ -103,10 +104,36 @@ Two phones, both on mobile data: matching, ringing, answering, clock and
    and 500 MB is only about 5–10 hours of talk. The two Metered dashboards
    disagree on what happens past 500 MB (calls stop, or the $21 balance is
    charged). Keep `relay_only = 'true'`.
-5. From the audit (`docs/VOXORA_MASTER.md`): account recovery, crash
+5. From the audit (`docs/VOXORA_MASTER.md`): account recovery (written in
+   0.9.10, see below, needs deploying and a phone test), crash
    reporting, old match history is never deleted, billed time trusts the phone's own report (check against TURN logs
    before real money), CAPTCHA, release signing and AAB for Play Store, final
    Terms and Privacy, real 18+ check and payment approval.
+
+## 0.9.10: recovery code
+
+Settings → "Recovery code" makes a code like `VOX-7K3M-Q9PD-2XRT` and shows
+it once (`make_recovery_code()`; only a sha256 hash is stored in
+`recovery_codes`). A new code replaces the old one. Welcome screen → "I have a
+recovery code" signs in anonymously and calls the `recover-account` Edge
+Function, which:
+
+1. calls `claim_recovery(code, asker)` with the service key (counts wrong
+   codes in `recovery_attempts`: 5 an hour per asking sign-in, 300 an hour in
+   all; stops the old phone's rings and online mark);
+2. gives the account a hidden address `<uid>@users.voxora.invalid` and a
+   random password, signs in with it, and changes the password again at once;
+3. calls `/auth/v1/logout?scope=others` so the old phone is signed out;
+4. returns the refresh token; the app calls `auth.setSession` and loads the
+   same account (same uid, so name, wallet, history and blocks come along).
+
+To go live: run `0012_recovery_codes.sql`, deploy `recover-account` with
+"Verify JWT with legacy secret" OFF, and keep the Email sign-in method on in
+Authentication (no email is ever sent). Not proved on phones yet. Known limits:
+the old phone's current sign-in keeps working until it expires (up to about an
+hour); the account stops being "anonymous" in Supabase's list after recovery;
+someone flooding wrong codes can pause recovery for everyone for an hour; the
+code keeps working after use until a new one is made.
 
 ## 0.9.9: a block ends the call
 
@@ -115,13 +142,13 @@ pass, the APK built, and it works on phones (see above).
 
 ## Running the checks
 
-- App: `flutter analyze`, `flutter test` (233 tests, run in GitHub Actions).
+- App: `flutter analyze`, `flutter test` (run in GitHub Actions).
 - Database: `bash supabase/tests/run.sh` against a local PostgreSQL 16
-  (about 545 checks). Supabase loads `safeupdate` for app requests: every
+  (about 570 checks). Supabase loads `safeupdate` for app requests: every
   UPDATE/DELETE needs a WHERE, even inside functions (see test 97).
 - Edge Functions:
-  `node --experimental-strip-types --test supabase/functions/push-incoming/core.test.ts supabase/functions/call-servers/index.test.ts`
+  `node --experimental-strip-types --test supabase/functions/push-incoming/core.test.ts supabase/functions/call-servers/index.test.ts supabase/functions/recover-account/index.test.ts`
 
-New migrations go in `supabase/migrations` as `0011_…`, must be safe to run
+New migrations go in `supabase/migrations` as `0013_…`, must be safe to run
 twice, must not delete data, and carry undo steps at the top. The owner runs
 them by hand in the Supabase SQL Editor.

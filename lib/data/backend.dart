@@ -169,6 +169,39 @@ abstract class Backend {
 
   /// Closes the account on the server and signs out.
   Future<void> deleteAccount();
+
+  /// Makes a new recovery code for this account and returns it. It is shown
+  /// once; the server keeps only a hash. The previous code stops working.
+  Future<String> makeRecoveryCode();
+
+  /// Brings the account that [code] belongs to onto this phone and signs its
+  /// other phones out. Throws [RecoveryException].
+  Future<AccountSnapshot> recoverAccount(String code);
+}
+
+/// A recovery code that did not bring an account back.
+class RecoveryException implements Exception {
+  const RecoveryException(this.problem);
+
+  final RecoveryProblem problem;
+
+  @override
+  String toString() => 'RecoveryException(${problem.name})';
+}
+
+/// What the recover-account function's answer code means.
+RecoveryProblem recoveryProblemFor(int status) => switch (status) {
+  400 || 404 => RecoveryProblem.wrongCode,
+  429 => RecoveryProblem.tooManyTries,
+  _ => RecoveryProblem.failed,
+};
+
+/// True when [text] has the shape of a recovery code: VOX and 12 letters or
+/// digits, with any dashes or spaces. The server decides whether it is right.
+bool looksLikeRecoveryCode(String text) {
+  final letters = text.toUpperCase().replaceAll(RegExp('[^A-Z0-9]'), '');
+  final body = letters.startsWith('VOX') ? letters.substring(3) : letters;
+  return RegExp(r'^[2-9A-HJ-NP-Z]{12}$').hasMatch(body);
 }
 
 /// The offline preview: sample people and sample money, nothing is saved.
@@ -225,4 +258,13 @@ class DemoBackend implements Backend {
 
   @override
   Future<void> deleteAccount() async {}
+
+  // The preview keeps no account, so there is nothing to recover.
+  @override
+  Future<String> makeRecoveryCode() async =>
+      throw const BackendException(BackendProblem.rejected, 'offline preview');
+
+  @override
+  Future<AccountSnapshot> recoverAccount(String code) async =>
+      throw const RecoveryException(RecoveryProblem.failed);
 }

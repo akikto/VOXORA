@@ -11,6 +11,7 @@ import '../widgets/layout.dart';
 import '../widgets/motion.dart';
 import '../widgets/notice_line.dart';
 import '../widgets/vox_icon_data.dart';
+import 'recovery_dialogs.dart';
 
 class WelcomeScreen extends ConsumerWidget {
   const WelcomeScreen({super.key});
@@ -74,6 +75,13 @@ class WelcomeScreen extends ConsumerWidget {
             padding: sides,
             child: VoxButton(label: l10n.start, onTap: state.openSetup),
           ),
+          if (state.backend.isRemote && !state.starting)
+            VoxTextButton(
+              label: l10n.haveRecoveryCode,
+              icon: VoxIcon.lock,
+              color: VoxColors.onDark,
+              onTap: () => showRecoveryEntry(context, state),
+            ),
           const SizedBox(height: 4),
           VoxTextButton(
             label: l10n.needHelp,

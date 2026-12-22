@@ -55,7 +55,7 @@ Firebase শুধু notification পাঠাতে লাগে। Notificati
 
 কম্পিউটারে: `bash tool/firebase_config.sh google-services.json` (jq লাগে)।
 
-**সীমা:** লগইন anonymous, তাই অ্যাপ মুছলে বা data পরিষ্কার করলে account আর ফেরে না (passkey ও recovery code পরে)। Terms-এর আসল লেখা এখনো নেই, তাই রেকর্ডে version `draft-1` যায়।
+**সীমা:** লগইন anonymous। 0.9.10 থেকে Settings → "Recovery code" বানিয়ে রাখলে নতুন ফোনে Welcome → "I have a recovery code" দিয়ে account ফেরে (`0012` ও `recover-account` চালু হওয়ার পরে); code না থাকলে অ্যাপ মুছলে account ফেরে না। Passkey এখনো নেই। Terms-এর আসল লেখা এখনো নেই, তাই রেকর্ডে version `draft-1` যায়।
 
 ## ফোনে চালানো (কম্পিউটার ছাড়া)
 

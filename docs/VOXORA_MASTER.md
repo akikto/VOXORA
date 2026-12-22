@@ -1462,7 +1462,7 @@ Agent-কে বলুন সব মান `design_system/` token হিসে�
 **0.6.0 (P2: Backend ও লগইন)**
 - `supabase/migrations/0003_accounts_and_wallet.sql`: ফোন ছাড়া profile, 18+ ও terms version-এর রেকর্ড, test credit-সহ wallet ও অপরিবর্তনীয় ledger, কলের ইতিহাস, favourite, account মোছা। `supabase/tests/40_accounts_test.sql` পাস করেছে (PostgreSQL 16-এ চালানো)।
 - অ্যাপে `Backend` ফাঁক: `SupabaseBackend` (anonymous sign-in) ও `DemoBackend` (ঠিকানা না দিলে preview)। সেটআপে নিজের বয়স জিজ্ঞেস করা হয়, কারণ matching তা দেখে।
-- **বাকি:** মানুষ খোঁজা ও incoming কল (P3, `demo_server.dart` এখনো এটুকু চালায়), আসল voice (P4), টাকা কাটা ও `can_afford_call()` (P5)। Passkey ও recovery code (D2) এখনো হয়নি, তাই অ্যাপ মুছলে account যায়।
+- **বাকি:** মানুষ খোঁজা ও incoming কল (P3, `demo_server.dart` এখনো এটুকু চালায়), আসল voice (P4), টাকা কাটা ও `can_afford_call()` (P5)। Recovery code (D2-এর অর্ধেক) 0.9.10-এ লেখা হয়েছে (`0012`, `recover-account`); passkey এখনো হয়নি।
 - **যাচাই:** Dart অংশ Flutter-এ চালিয়ে দেখা হয়নি (এই পরিবেশে Flutter নেই)। GitHub Actions-এর ফলাফলই প্রমাণ।
 
 **0.7.0 (P3: আসল matching)**

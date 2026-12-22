@@ -198,6 +198,21 @@ enum BackendProblem {
   signInFailed,
 }
 
+/// Why a recovery code did not bring an account back.
+enum RecoveryProblem {
+  /// No internet, or the server did not answer.
+  offline,
+
+  /// No account has this code.
+  wrongCode,
+
+  /// Too many wrong codes; the server asks to wait.
+  tooManyTries,
+
+  /// The server could not move the account.
+  failed,
+}
+
 /// What talking costs each person. The server decides it; a call keeps the rate
 /// it started with (decision D8).
 class TalkRate {

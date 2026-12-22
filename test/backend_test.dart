@@ -99,6 +99,24 @@ class FakeBackend implements Backend {
 
   @override
   Future<void> deleteAccount() async => _call('delete');
+
+  /// What recoverAccount() brings back, or the problem it throws.
+  AccountSnapshot? recovered;
+  RecoveryProblem? recoverFails;
+
+  @override
+  Future<String> makeRecoveryCode() async {
+    _call('code');
+    return 'VOX-7K3M-Q9PD-2XRT';
+  }
+
+  @override
+  Future<AccountSnapshot> recoverAccount(String code) async {
+    log.add('recover:$code');
+    final problem = recoverFails;
+    if (problem != null) throw RecoveryException(problem);
+    return recovered!;
+  }
 }
 
 const arjun = Peer(id: 'p1', name: 'Arjun');
@@ -415,6 +433,87 @@ void main() {
       final before = state.balancePaise;
       state.addMoney();
       expect(state.balancePaise, before + state.topUpRupees * 100);
+    });
+  });
+
+  group('recovery code', () {
+    test('a code is made only for an account, and forgotten after', () async {
+      final none = AppState(backend: FakeBackend());
+      await none.makeRecoveryCode();
+      expect(none.recoveryCode, isNull);
+
+      final backend = FakeBackend();
+      final state = await signedUp(backend);
+      await state.makeRecoveryCode();
+      expect(state.recoveryCode, 'VOX-7K3M-Q9PD-2XRT');
+      expect(backend.log, contains('code'));
+      state.forgetRecoveryCode();
+      expect(state.recoveryCode, isNull);
+    });
+
+    test('a code that cannot be made says so', () async {
+      final backend = FakeBackend();
+      final state = await signedUp(backend);
+      backend.failWith = BackendProblem.offline;
+      await state.makeRecoveryCode();
+      expect(state.recoveryCode, isNull);
+      expect(state.recoveryCodeFailed, isTrue);
+      expect(state.recoveryCodeBusy, isFalse);
+    });
+
+    test('the right code brings the account to Home', () async {
+      final backend = FakeBackend()
+        ..recovered = const AccountSnapshot(
+          name: 'নদী',
+          age: AgeRange.from26,
+          balancePaise: 4200,
+          blocked: [Peer(id: 'p2', name: 'Mira')],
+        );
+      final state = AppState(backend: backend);
+      await state.start();
+      expect(await state.recoverAccount(' vox-7k3m-q9pd-2xrt '), isTrue);
+      expect(backend.log.last, 'recover:vox-7k3m-q9pd-2xrt');
+      expect(state.screen, AppScreen.home);
+      expect(state.name, 'নদী');
+      expect(state.balancePaise, 4200);
+      expect(state.isBlocked(const Peer(id: 'p2', name: 'Mira')), isTrue);
+      expect(state.recoveryBusy, isFalse);
+    });
+
+    test('a badly shaped code never reaches the server', () async {
+      final backend = FakeBackend();
+      final state = AppState(backend: backend);
+      expect(await state.recoverAccount('VOX-1234'), isFalse);
+      expect(state.recoveryProblem, RecoveryProblem.wrongCode);
+      expect(backend.log.where((l) => l.startsWith('recover')), isEmpty);
+      state.clearRecoveryProblem();
+      expect(state.recoveryProblem, isNull);
+    });
+
+    test('a refused code keeps the welcome screen and says why', () async {
+      final backend = FakeBackend()
+        ..recoverFails = RecoveryProblem.tooManyTries;
+      final state = AppState(backend: backend);
+      await state.start();
+      expect(await state.recoverAccount('VOX-7K3M-Q9PD-2XRT'), isFalse);
+      expect(state.screen, AppScreen.welcome);
+      expect(state.recoveryProblem, RecoveryProblem.tooManyTries);
+      expect(state.recoveryBusy, isFalse);
+    });
+
+    test('nothing to recover in the offline preview', () async {
+      expect(await AppState().recoverAccount('VOX-7K3M-Q9PD-2XRT'), isFalse);
+    });
+
+    test('the server answer and the code shape are read the same way', () {
+      expect(recoveryProblemFor(404), RecoveryProblem.wrongCode);
+      expect(recoveryProblemFor(400), RecoveryProblem.wrongCode);
+      expect(recoveryProblemFor(429), RecoveryProblem.tooManyTries);
+      expect(recoveryProblemFor(502), RecoveryProblem.failed);
+      expect(looksLikeRecoveryCode('VOX-7K3M-Q9PD-2XRT'), isTrue);
+      expect(looksLikeRecoveryCode('7k3m q9pd 2xrt'), isTrue);
+      expect(looksLikeRecoveryCode('VOX-0O1I-Q9PD-2XRT'), isFalse);
+      expect(looksLikeRecoveryCode(''), isFalse);
     });
   });
 

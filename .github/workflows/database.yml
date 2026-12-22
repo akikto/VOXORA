@@ -39,3 +39,4 @@ jobs:
           node --experimental-strip-types --test
           supabase/functions/push-incoming/core.test.ts
           supabase/functions/call-servers/index.test.ts
+          supabase/functions/recover-account/index.test.ts

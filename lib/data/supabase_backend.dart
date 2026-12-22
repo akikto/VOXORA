@@ -182,6 +182,68 @@ class SupabaseBackend implements Backend, MatchingApi, CallLineApi {
     await _client.auth.signOut();
   });
 
+  @override
+  Future<String> makeRecoveryCode() => _run(() async {
+    final code = await _client.rpc<dynamic>('make_recovery_code');
+    if (code is! String) {
+      throw const BackendException(BackendProblem.rejected, 'no code');
+    }
+    return code;
+  });
+
+  @override
+  Future<AccountSnapshot> recoverAccount(String code) async {
+    final String refresh;
+    try {
+      refresh = await _askToRecover(code).timeout(_patience);
+    } on RecoveryException {
+      rethrow;
+    } on FunctionException catch (e) {
+      throw RecoveryException(recoveryProblemFor(e.status));
+    } on AuthRetryableFetchException {
+      throw const RecoveryException(RecoveryProblem.offline);
+    } on AuthException {
+      throw const RecoveryException(RecoveryProblem.failed);
+    } catch (_) {
+      throw const RecoveryException(RecoveryProblem.offline);
+    }
+    // The code still works, so a failure from here on can simply be retried.
+    try {
+      return await _run(() async {
+        await _client.auth.setSession(refresh);
+        final snapshot = await _load();
+        if (snapshot == null) {
+          throw const BackendException(BackendProblem.rejected, 'no profile');
+        }
+        return snapshot;
+      });
+    } on BackendException catch (e) {
+      throw RecoveryException(
+        e.problem == BackendProblem.offline
+            ? RecoveryProblem.offline
+            : RecoveryProblem.failed,
+      );
+    }
+  }
+
+  /// The function needs a sign-in to count wrong tries, so a new phone signs
+  /// in anonymously first.
+  Future<String> _askToRecover(String code) async {
+    if (_client.auth.currentSession == null) {
+      await _client.auth.signInAnonymously();
+    }
+    final reply = await _client.functions.invoke(
+      'recover-account',
+      body: {'code': code},
+    );
+    final data = reply.data;
+    final refresh = data is Map ? data['refresh_token'] : null;
+    if (refresh is! String) {
+      throw const RecoveryException(RecoveryProblem.failed);
+    }
+    return refresh;
+  }
+
   // --------------------------------------------------------------- Matching
 
   @override

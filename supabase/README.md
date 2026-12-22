@@ -40,7 +40,7 @@ values ('YOUR-AUTH-USER-ID', 'super_admin');
 
 1. **Authentication → Sign In / Providers**-এ **Allow anonymous sign-ins** চালু করুন। চালু না থাকলে নতুন কেউ account বানাতে পারবে না।
 2. **CAPTCHA এখন চালু করবেন না।** অ্যাপ এখনো CAPTCHA token পাঠায় না, তাই চালু করলে নতুন account হবে না। Closed beta-র আগে অ্যাপে বসিয়ে তারপর **Attack Protection**-এ চালু করতে হবে, নইলে একজন অনেক account বানিয়ে test credit জমাতে পারে।
-3. Anon sign-in-এর account শুধু ফোনের ভেতরের session-এ থাকে। অ্যাপ মুছলে বা data পরিষ্কার করলে account আর ফেরে না। Passkey ও recovery code (সিদ্ধান্ত D2) না হওয়া পর্যন্ত এটাই সীমা।
+3. Anon sign-in-এর account শুধু ফোনের ভেতরের session-এ থাকে। অ্যাপ মুছলে বা data পরিষ্কার করলে account আর ফেরে না। এখন recovery code আছে (`0012_recovery_codes.sql` + Edge Function `recover-account`, "Verify JWT" বন্ধ, Authentication-এ Email sign-in চালু রাখতে হবে): code বানিয়ে রাখলে নতুন ফোনে একই account ফেরে। Passkey এখনো নেই।
 
 ## Account ও wallet (P2): অ্যাপ যে function ডাকবে
 

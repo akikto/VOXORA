@@ -13,6 +13,7 @@ import '../widgets/layout.dart';
 import '../widgets/notice_line.dart';
 import '../widgets/vox_icon.dart';
 import '../widgets/vox_icon_data.dart';
+import 'recovery_dialogs.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -78,6 +79,14 @@ class SettingsScreen extends ConsumerWidget {
                 value: '${state.blocked.length}',
                 onTap: state.openBlocked,
               ),
+              if (state.backend.isRemote) ...[
+                const _Line(),
+                _LinkRow(
+                  icon: VoxIcon.lock,
+                  label: l10n.recoveryCode,
+                  onTap: () => showRecoveryCode(context, state),
+                ),
+              ],
               const _Line(),
               _LinkRow(
                 icon: VoxIcon.help,
