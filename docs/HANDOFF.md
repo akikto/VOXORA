@@ -24,7 +24,7 @@ billed per minute from a wallet (test money only so far).
 |---|---|---|
 | App | `lib/` (Flutter / Dart 3), `android/` (Kotlin) | Riverpod, one `AppState` ChangeNotifier, `flutter_webrtc` for sound |
 | Server | Supabase project `qkhchievzteravdjncpe` | Anonymous sign-in, RLS, SECURITY DEFINER RPCs, app polls `sync_matching()` every 2–3 s |
-| Database | `supabase/migrations/0001`–`0011` | **All eleven are applied on the live project** |
+| Database | `supabase/migrations/0001`–`0011` | **All eleven are applied on the live project** (`0011` checked 2026-12-22) |
 | Relay password | Edge Function `supabase/functions/call-servers` | **Deployed**, "Verify JWT with legacy secret" OFF |
 | Push | Edge Function `supabase/functions/push-incoming` | **Deployed and working** (2026-12-22) |
 | Admin page | `admin/index.html` | Static page, not hosted yet, no super admin created |
@@ -69,10 +69,15 @@ Two phones, both on mobile data: matching, ringing, answering, clock and
 - A closed app rings: the push notification arrives with the ringtone, tapping
   it opens the app, the call can be answered and sound goes both ways.
 
+## Proved on real phones (2026-12-22, evening, 0.9.9)
+
+- Only the Metered credential `voxora-3` is left; a call through it had
+  two-way sound.
+- "End and block" during a call ended it on both phones; both were charged the
+  same ₹0.06 for 4 connected seconds (rate ₹10 per 10 minutes, rounded down).
+
 ## Not confirmed yet
 
-- Metered: only the credential `voxora-3` is needed. Delete or disable any
-  other in the dashboard, then make one test call.
 - That the time without data was left out of the charge.
 
 ## Open work, in order
@@ -95,7 +100,9 @@ Two phones, both on mobile data: matching, ringing, answering, clock and
    but goes to earbuds nobody wears cannot be detected.
 4. **Before strangers use the app:** move to Cloudflare TURN (needs a card;
    1,000 GB/month free) or a larger plan; all Metered calls share one password
-   and 500 MB is only about 5–10 hours of talk. Keep `relay_only = 'true'`.
+   and 500 MB is only about 5–10 hours of talk. The two Metered dashboards
+   disagree on what happens past 500 MB (calls stop, or the $21 balance is
+   charged). Keep `relay_only = 'true'`.
 5. From the audit (`docs/VOXORA_MASTER.md`): account recovery, crash
    reporting, old match history is never deleted, billed time trusts the phone's own report (check against TURN logs
    before real money), CAPTCHA, release signing and AAB for Play Store, final
@@ -104,8 +111,7 @@ Two phones, both on mobile data: matching, ringing, answering, clock and
 ## 0.9.9: a block ends the call
 
 `0011_block_ends_call.sql` (server) and `toggleBlock` (app). Database tests
-pass locally; the Flutter tests and the APK build have not been run yet, and it
-has not been tried on phones.
+pass, the APK built, and it works on phones (see above).
 
 ## Running the checks
 
