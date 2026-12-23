@@ -24,10 +24,10 @@ billed per minute from a wallet (test money only so far).
 |---|---|---|
 | App | `lib/` (Flutter / Dart 3), `android/` (Kotlin) | Riverpod, one `AppState` ChangeNotifier, `flutter_webrtc` for sound |
 | Server | Supabase project `qkhchievzteravdjncpe` | Anonymous sign-in, RLS, SECURITY DEFINER RPCs, app polls `sync_matching()` every 2–3 s |
-| Database | `supabase/migrations/0001`–`0012` | `0001`–`0011` are applied on the live project (`0011` checked 2026-12-22). **`0012` (recovery codes) is not applied yet** |
+| Database | `supabase/migrations/0001`–`0012` | **All twelve are applied on the live project** (`0012` checked 2026-12-23) |
 | Relay password | Edge Function `supabase/functions/call-servers` | **Deployed**, "Verify JWT with legacy secret" OFF |
 | Push | Edge Function `supabase/functions/push-incoming` | **Deployed and working** (2026-12-22) |
-| Recovery | Edge Function `supabase/functions/recover-account` | **Not deployed yet** (0.9.10). "Verify JWT with legacy secret" OFF |
+| Recovery | Edge Function `supabase/functions/recover-account` | **Deployed** (2026-12-23), "Verify JWT with legacy secret" OFF. Live copy is version 1 with line 83 changed to `const locked = { ok: true, status: 0 };` (same behaviour as the repo file; redeploy the repo file when convenient) |
 | Admin page | `admin/index.html` | Static page, not hosted yet, no super admin created |
 | Builds | `.github/workflows/build.yml`, `database.yml` | Repo `akikto/VOXORA` (public). Analyze, tests, screenshots, APK |
 
@@ -77,7 +77,14 @@ Two phones, both on mobile data: matching, ringing, answering, clock and
 - "End and block" during a call ended it on both phones; both were charged the
   same ₹0.06 for 4 connected seconds (rate ₹10 per 10 minutes, rounded down).
 
+## Proved on real phones (2026-12-23, 0.9.10)
+
+- Recovery code: a code made on phone A, typed on phone B after "Clear
+  data", brought back the same account (name and money).
+
 ## Not confirmed yet
+
+- That phone A is signed out after a recovery (expected within about an hour).
 
 - That the time without data was left out of the charge.
 
@@ -133,7 +140,8 @@ Function, which:
 
 To go live: run `0012_recovery_codes.sql`, deploy `recover-account` with
 "Verify JWT with legacy secret" OFF, and keep the Email sign-in method on in
-Authentication (no email is ever sent). Not proved on phones yet. Known limits:
+Authentication (no email is ever sent). All three are done and it works on
+phones (2026-12-23). Known limits:
 the old phone's current sign-in keeps working until it expires (up to about an
 hour); the account stops being "anonymous" in Supabase's list after recovery;
 someone flooding wrong codes can pause recovery for everyone for an hour; the
