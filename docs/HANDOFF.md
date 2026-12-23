@@ -83,12 +83,13 @@ Two phones, both on mobile data: matching, ringing, answering, clock and
   data", brought back the same account (name and money).
 - 0.9.11: after the recovery, phone A went to Welcome by itself with "This
   account was moved to another phone, so this phone was signed out."
-
+- The time with mobile data off is left out of the charge: the call screen's
+  clock went back to the server's count after data returned, and History
+  showed 1 min 2 sec = ₹1.03 and 22 sec = ₹0.36 (₹1 a minute, rounded down).
 
 ## Not confirmed yet
 
-
-- That the time without data was left out of the charge.
+Nothing at the moment.
 
 ## Open work, in order
 
