@@ -24,7 +24,7 @@ billed per minute from a wallet (test money only so far).
 |---|---|---|
 | App | `lib/` (Flutter / Dart 3), `android/` (Kotlin) | Riverpod, one `AppState` ChangeNotifier, `flutter_webrtc` for sound |
 | Server | Supabase project `qkhchievzteravdjncpe` | Anonymous sign-in, RLS, SECURITY DEFINER RPCs, app polls `sync_matching()` every 2–3 s |
-| Database | `supabase/migrations/0001`–`0012` | `0001`–`0013` are applied on the live project (`0013` checked 2026-12-23). **`0014` (audio check) is not applied yet** |
+| Database | `supabase/migrations/0001`–`0012` | **All fourteen are applied on the live project** (`0014` checked 2026-12-23) |
 | Relay password | Edge Function `supabase/functions/call-servers` | **Deployed**, "Verify JWT with legacy secret" OFF |
 | Push | Edge Function `supabase/functions/push-incoming` | **Deployed and working** (2026-12-22) |
 | Recovery | Edge Function `supabase/functions/recover-account` | **Deployed** (2026-12-23), "Verify JWT with legacy secret" OFF. Live copy is version 1 with line 83 changed to `const locked = { ok: true, status: 0 };` (same behaviour as the repo file; redeploy the repo file when convenient) |
@@ -121,7 +121,7 @@ Two phones, both on mobile data: matching, ringing, answering, clock and
    charged). Keep `relay_only = 'true'`.
 5. From the audit (`docs/VOXORA_MASTER.md`): account recovery (done, 0.9.10),
    crash reporting and CAPTCHA (done, 0.9.12), old match history (done, 0013), billed time vs. the phones'
-   audio (written in 0.9.13/0014; TURN byte check comes with Cloudflare), release
+   audio (done, 0.9.13/0014; TURN byte check comes with Cloudflare), release
    signing and AAB for Play Store, final Terms and Privacy, real 18+ check and
    payment approval.
 
@@ -149,6 +149,9 @@ could say "no sound" most of the time and pay for little.
 - Order: run 0014 first, then install 0.9.13. Older apps keep working (they
   just send no counts); 0.9.13 against a database without 0014 stops asking
   after the first refusal.
+- Proved 2026-12-23: 0014 applied live; a 0.9.13 call of about a minute
+  stored caller rx/tx 3301/3446 and callee rx/tx 3251/3174, media_flaps 0,
+  heard_unbilled_seconds 0 (not flagged).
 
 ## Migration 0013: old matching rows are deleted
 
