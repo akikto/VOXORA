@@ -4,7 +4,7 @@ import 'matching.dart';
 
 /// Version of the terms the person accepted. The real terms are not written
 /// yet (master document, 4.5), so this says "draft". Change it when they are.
-const termsVersion = 'draft-1';
+const termsVersion = '2026-12-23';
 
 /// What the database stores for a person's own age range.
 extension AgeBand on AgeRange {

@@ -1,4 +1,4 @@
-package com.voxora.voxora
+package com.tiston.voxora
 
 import android.content.Context
 import android.media.AudioDeviceInfo

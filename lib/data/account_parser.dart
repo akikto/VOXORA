@@ -73,6 +73,7 @@ String reportCategory(ReportReason reason) => switch (reason) {
   ReportReason.harmfulAdvice => 'harmful_advice',
   ReportReason.fakeExpert => 'fake_expert',
   ReportReason.selfHarm => 'self_harm',
+  ReportReason.underage => 'underage',
 };
 
 String appLanguageCode(AppLanguage language) => language.locale.languageCode;

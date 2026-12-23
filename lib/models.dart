@@ -137,6 +137,9 @@ enum ReportReason {
   harmfulAdvice,
   fakeExpert,
   selfHarm,
+
+  /// The person seems to be under 18. Goes to staff as urgent.
+  underage,
 }
 
 /// What the server says about the account. Anything but [active] pauses calls

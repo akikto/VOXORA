@@ -104,7 +104,8 @@ const say = (text, kind = '') => { const m = $('msg'); m.replaceChildren(); if (
 const fail = (e) => say(e && e.message ? e.message : String(e), 'bad');
 
 const CATEGORY = { abuse: 'গালিগালাজ/হয়রানি', money: 'টাকা চাওয়া', fraud: 'আবেগ দিয়ে প্রতারণা', private_info: 'ব্যক্তিগত তথ্য চাওয়া',
-  harmful_advice: 'ক্ষতিকর পরামর্শ', fake_expert: 'ভুয়া বিশেষজ্ঞ', self_harm: 'আত্মক্ষতির উদ্বেগ' };
+  harmful_advice: 'ক্ষতিকর পরামর্শ', fake_expert: 'ভুয়া বিশেষজ্ঞ', self_harm: 'আত্মক্ষতির উদ্বেগ',
+  underage: '১৮-র কম বয়সী মনে হচ্ছে' };
 const STATUS = { active: 'সক্রিয়', restricted: 'সীমিত', suspended: 'স্থগিত', closed: 'বন্ধ' };
 
 const ENDED = { hangup: 'কেউ কেটে দিয়েছেন', lost: 'সংযোগ হারিয়েছে', not_connected: 'আওয়াজ জোড়েনি',

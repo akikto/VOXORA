@@ -70,6 +70,11 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- Opens the Terms and the Privacy Policy in the browser. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
+        </intent>
         <!-- Opens the dialer for the help numbers. -->
         <intent>
             <action android:name="android.intent.action.DIAL"/>

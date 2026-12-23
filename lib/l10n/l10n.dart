@@ -86,6 +86,7 @@ extension VoxLabels on AppLocalizations {
     ReportReason.harmfulAdvice => reasonHarmfulAdvice,
     ReportReason.fakeExpert => reasonFakeExpert,
     ReportReason.selfHarm => reasonSelfHarm,
+    ReportReason.underage => reasonUnderage,
   };
 
   String voiceNotice(VoiceNotice value) => switch (value) {

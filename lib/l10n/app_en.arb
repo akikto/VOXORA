@@ -11,7 +11,7 @@
   "nickname": "Nickname",
   "nicknameHint": "You don’t need to use your real name",
   "adultCheck": "I am 18 or older",
-  "termsCheck": "I accept the terms",
+  "termsCheck": "I accept the Terms of Use and Privacy Policy",
   "setupNeedName": "Enter a nickname",
   "setupNoNumber": "Don’t put a phone number in your nickname",
   "setupNeedChecks": "Tick both boxes",
@@ -275,5 +275,8 @@
   "humanCheckHint": "If a box appears, tap it. Usually this happens by itself.",
   "humanCheckFailed": "We could not check that you are a person. Check your internet and try again.",
   "crashReports": "Send crash reports",
-  "crashReportsHint": "If the app crashes, the phone model, Android version and the place in the code are sent. Never names, calls or numbers."
+  "crashReportsHint": "If the app crashes, the phone model, Android version and the place in the code are sent. Never names, calls or numbers.",
+  "reasonUnderage": "Seems to be under 18",
+  "termsOfUse": "Terms of Use",
+  "privacyPolicy": "Privacy Policy"
 }

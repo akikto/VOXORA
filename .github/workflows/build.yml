@@ -29,7 +29,7 @@ jobs:
       # Adds the standard Android and web files. Files that are already in the
       # repository, such as the icons and the manifest, are kept as they are.
       - name: Add platform files
-        run: flutter create . --platforms=android,web --org com.voxora --project-name voxora
+        run: flutter create . --platforms=android,web --org com.tiston --project-name voxora
 
       - run: flutter pub get
 

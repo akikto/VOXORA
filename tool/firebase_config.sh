@@ -7,13 +7,15 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 FILE="$1"
-PACKAGE="${2:-com.voxora.voxora}"
+PACKAGE="${2:-com.tiston.voxora}"
 OUT=android/app/src/main/res/values/voxora_firebase.xml
 
 CLIENT=$(jq -c --arg p "$PACKAGE" \
   'first(.client[] | select(.client_info.android_client_info.package_name == $p)) // empty' "$FILE")
 if [ -z "$CLIENT" ]; then
-  echo "This google-services.json has no Android app named $PACKAGE" >&2
+  echo "This google-services.json has no Android app named $PACKAGE." >&2
+  echo "Add an Android app with that package name in the Firebase console," >&2
+  echo "download google-services.json again and put it in the GOOGLE_SERVICES_JSON secret." >&2
   exit 1
 fi
 line() { printf '    <string name="%s" translatable="false">%s</string>\n' "$1" "$2"; }

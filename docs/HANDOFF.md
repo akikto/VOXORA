@@ -24,14 +24,14 @@ billed per minute from a wallet (test money only so far).
 |---|---|---|
 | App | `lib/` (Flutter / Dart 3), `android/` (Kotlin) | Riverpod, one `AppState` ChangeNotifier, `flutter_webrtc` for sound |
 | Server | Supabase project `qkhchievzteravdjncpe` | Anonymous sign-in, RLS, SECURITY DEFINER RPCs, app polls `sync_matching()` every 2–3 s |
-| Database | `supabase/migrations/0001`–`0012` | **All fourteen are applied on the live project** (`0014` checked 2026-12-23) |
+| Database | `supabase/migrations/0001`–`0012` | `0001`–`0014` are applied on the live project (`0014` checked 2026-12-23). **`0015` (underage reports, fuller deletion) is not applied yet** |
 | Relay password | Edge Function `supabase/functions/call-servers` | **Deployed**, "Verify JWT with legacy secret" OFF |
 | Push | Edge Function `supabase/functions/push-incoming` | **Deployed and working** (2026-12-22) |
 | Recovery | Edge Function `supabase/functions/recover-account` | **Deployed** (2026-12-23), "Verify JWT with legacy secret" OFF. Live copy is version 1 with line 83 changed to `const locked = { ok: true, status: 0 };` (same behaviour as the repo file; redeploy the repo file when convenient) |
 | Admin page | `admin/index.html` | Static page, not hosted yet, no super admin created |
 | Builds | `.github/workflows/build.yml`, `database.yml` | Repo `akikto/VOXORA` (public). Analyze, tests, screenshots, APK |
 
-Version in `pubspec.yaml`: **0.9.13+23**.
+Version in `pubspec.yaml`: **0.9.14+24**.
 
 ## Live settings (Supabase)
 
@@ -43,8 +43,9 @@ Version in `pubspec.yaml`: **0.9.13+23**.
   are not set; when set, Cloudflare wins.
 - `METERED_URL` was replaced on 2026-12-22 and now uses the Metered
   credential labelled `voxora-3`. A call worked afterwards.
-- Firebase project `voxora-a6c68` (Spark plan), Android app
-  `com.voxora.voxora`.
+- Firebase project `voxora-a6c68` (Spark plan), Android apps
+  `com.voxora.voxora` (old test builds) and `com.tiston.voxora` (from 0.9.14;
+  must be added and `GOOGLE_SERVICES_JSON` replaced, see below).
 - Edge Function secret `FCM_SERVICE_ACCOUNT` is set.
 - Database Webhook `push-incoming`: `public.push_outbox`, Insert, calls the
   `push-incoming` function with the service key header.
@@ -124,6 +125,33 @@ Two phones, both on mobile data: matching, ringing, answering, clock and
    audio (done, 0.9.13/0014; TURN byte check comes with Cloudflare), release
    signing and AAB for Play Store, final Terms and Privacy, real 18+ check and
    payment approval.
+
+## 0.9.14: Play Store preparation
+
+- Package name is now **`com.tiston.voxora`** (owner's choice, final once on
+  Play). Kotlin moved to `kotlin/com/tiston/voxora`; `flutter create --org
+  com.tiston`; `tool/firebase_config.sh` defaults to the new package. Test
+  phones get a second app: move the account with a recovery code, then
+  uninstall the old `com.voxora.voxora` app.
+- Firebase: add Android app `com.tiston.voxora` to project `voxora-a6c68`,
+  download `google-services.json` again (it then holds both apps) and replace
+  the `GOOGLE_SERVICES_JSON` secret. Without it the APK build stops at "Add the
+  Firebase settings" with a message saying so.
+- Release signing: `.github/workflows/release.yml` (run by hand) builds a
+  signed `app-release.aab` with the upload key from the `UPLOAD_*` secrets
+  (`tool/release_signing.py` patches the generated build.gradle.kts). The
+  owner makes the upload key on their own computer; it is never in the repo
+  or the chat. Play App Signing holds the app signing key.
+- Terms and Privacy: `site/` published by `.github/workflows/pages.yml` to
+  https://akikto.github.io/VOXORA/ (`/privacy/`, `/terms/`), version
+  2026-12-23. The app links them from setup and Settings; `termsVersion` =
+  `2026-12-23`. Written for the data the app really keeps (checked against the
+  migrations); not reviewed by a lawyer. Grievance Officer is named by role
+  only.
+- 18+: self-declaration stays (owner's choice), plus the new report reason
+  "Seems to be under 18" (`underage`, always urgent, migration 0015).
+- 0015 also makes `delete_my_account()` remove the push token, recovery code
+  and finished searches, as the Privacy Policy says.
 
 ## 0.9.13 and migration 0014: billed time checked against the phones' audio
 
@@ -243,6 +271,6 @@ pass, the APK built, and it works on phones (see above).
 - Edge Functions:
   `node --experimental-strip-types --test supabase/functions/push-incoming/core.test.ts supabase/functions/call-servers/index.test.ts supabase/functions/recover-account/index.test.ts`
 
-New migrations go in `supabase/migrations` as `0015_…`, must be safe to run
+New migrations go in `supabase/migrations` as `0016_…`, must be safe to run
 twice, must not delete data, and carry undo steps at the top. The owner runs
 them by hand in the Supabase SQL Editor.

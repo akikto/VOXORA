@@ -49,7 +49,7 @@
 
 Firebase শুধু notification পাঠাতে লাগে। Notification-এ নাম বা মন-মেজাজ থাকে না, শুধু "একটা কল আসছে"।
 
-1. [Firebase console](https://console.firebase.google.com)-এ project খুলে Android app যোগ করুন, package name `com.voxora.voxora`। `google-services.json` নামান।
+1. [Firebase console](https://console.firebase.google.com)-এ project খুলে Android app যোগ করুন, package name `com.tiston.voxora`। `google-services.json` নামান।
 2. ওই ফাইলের পুরো লেখা GitHub-এ `GOOGLE_SERVICES_JSON` নামে secret রাখুন। পরের build থেকে কাজ করবে।
 3. Server দিকের ধাপ `supabase/README.md`-র "Push notification" অংশে।
 
@@ -108,4 +108,12 @@ flutter run
 
 ## Package ID
 
-এখন `com.voxora.voxora`। Play Store-এ একবার দিলে আর বদলানো যায় না, তাই প্রথম release-এর আগে ঠিক করে নিন। বদলালে `MainActivity.kt`-র ফোল্ডার ও প্রথম লাইন, `build.yml`-এর `flutter create` লাইন আর Firebase-এর app-ও একসঙ্গে বদলাতে হবে।
+চূড়ান্ত: `com.tiston.voxora` (0.9.14 থেকে; আগে `com.voxora.voxora` ছিল)। Play Store-এ একবার দিলে আর বদলানো যায় না। Kotlin ফাইল `android/app/src/main/kotlin/com/tiston/voxora/`-তে, `build.yml` আর `release.yml`-এ `flutter create … --org com.tiston`।
+
+## Play Store-এর bundle (AAB)
+
+Actions → **Release AAB** → Run workflow। Upload key দিয়ে সই করা `app-release.aab` বানায় (artifact `voxora-aab`); Google Play App Signing পরে নিজের key দিয়ে আবার সই করে। Secrets লাগে: `UPLOAD_KEYSTORE_BASE64`, `UPLOAD_KEYSTORE_PASSWORD`, `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORD` (সাথে আগের `SUPABASE_*`, `TURNSTILE_SITE_KEY`, `GOOGLE_SERVICES_JSON`)। `tool/release_signing.py` release build-কে upload key দিয়ে সই করায়।
+
+## ওয়েবসাইট, Privacy Policy, Terms
+
+`site/` ফোল্ডার, "Website" workflow দিয়ে https://akikto.github.io/VOXORA/ -তে প্রকাশ হয় (Settings → Pages → Source: GitHub Actions)। Privacy: `/privacy/`, Terms: `/terms/`। লেখা বদলালে `lib/data/backend.dart`-র `termsVersion`-ও বদলান।

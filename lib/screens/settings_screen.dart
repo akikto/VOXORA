@@ -11,6 +11,7 @@ import '../widgets/brand.dart';
 import '../widgets/controls.dart';
 import '../widgets/language_picker.dart';
 import '../widgets/layout.dart';
+import '../widgets/legal_links.dart';
 import '../widgets/notice_line.dart';
 import '../widgets/vox_icon.dart';
 import '../widgets/vox_icon_data.dart';
@@ -105,6 +106,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: 10),
+        const LegalLinks(color: VoxColors.blueText),
         if (state.deleteFailed)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),

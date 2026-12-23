@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../widgets/brand.dart';
 import '../widgets/controls.dart';
 import '../widgets/layout.dart';
+import '../widgets/legal_links.dart';
 import '../widgets/vox_icon.dart';
 import '../widgets/vox_icon_data.dart';
 
@@ -104,6 +105,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
           value: state.acceptedTerms,
           onTap: state.toggleTerms,
         ),
+        const LegalLinks(color: VoxColors.blueText),
         // Matching looks at the person's age range, so a real account needs it.
         if (state.needsOwnAge) ...[
           const SizedBox(height: 14),

@@ -1,4 +1,4 @@
-package com.voxora.voxora
+package com.tiston.voxora
 
 import android.app.Notification
 import android.app.NotificationChannel
