@@ -17,3 +17,5 @@ th, td { text-align:left; vertical-align:top; padding:8px 10px; border:1px solid
 th { background:#eef1fc; }
 nav.links a { display:inline-block; margin:0 16px 8px 0; font-weight:600; }
 footer { text-align:center; color:var(--soft); font-size:14px; padding:24px; }
+footer .maker { display:block; margin:0 auto 10px; width:150px; }
+footer .maker img { width:150px; height:auto; display:block; }
