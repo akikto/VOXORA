@@ -86,11 +86,15 @@ Two phones, both on mobile data: matching, ringing, answering, clock and
 - The time with mobile data off is left out of the charge: the call screen's
   clock went back to the server's count after data returned, and History
   showed 1 min 2 sec = ₹1.03 and 22 sec = ₹0.36 (₹1 a minute, rounded down).
+- 0.9.12 CAPTCHA (2026-12-23): Turnstile ran in the Android WebView with the
+  akikto.github.io base URL (a "Verify you are human" box, then a token).
+  CAPTCHA protection is ON in Supabase (Turnstile secret set). With it on, a
+  new account and a recovery both worked on phones. `recover-account` live
+  copy = repo file (signs in with the service key).
 
 ## Not confirmed yet
 
-- 0.9.12: Turnstile in the Android WebView with the akikto.github.io base URL;
-  a crash report reaching the Firebase console.
+- 0.9.12: a crash report reaching the Firebase console (no crash yet).
 
 ## Open work, in order
 
@@ -116,8 +120,7 @@ Two phones, both on mobile data: matching, ringing, answering, clock and
    disagree on what happens past 500 MB (calls stop, or the $21 balance is
    charged). Keep `relay_only = 'true'`.
 5. From the audit (`docs/VOXORA_MASTER.md`): account recovery (done, 0.9.10),
-   crash reporting and CAPTCHA (written in 0.9.12, need the owner's setup and
-   a phone test), old match history is never deleted, billed time trusts the
+   crash reporting and CAPTCHA (done, 0.9.12), old match history is never deleted, billed time trusts the
    phone's own report (check against TURN logs before real money), release
    signing and AAB for Play Store, final Terms and Privacy, real 18+ check and
    payment approval.
@@ -138,6 +141,7 @@ CAPTCHA:
   copy needs this one-line change before CAPTCHA is turned on.
 - Order: install 0.9.12 (built with the site key) on every phone first, then
   turn CAPTCHA on. Older builds cannot make accounts or recover once it is on.
+  Done on 2026-12-23: GitHub secret `TURNSTILE_SITE_KEY` set, CAPTCHA on.
 
 Crash reports:
 - `firebase_crashlytics` through the existing Firebase project. No Gradle
