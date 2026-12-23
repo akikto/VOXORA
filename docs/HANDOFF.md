@@ -24,14 +24,14 @@ billed per minute from a wallet (test money only so far).
 |---|---|---|
 | App | `lib/` (Flutter / Dart 3), `android/` (Kotlin) | Riverpod, one `AppState` ChangeNotifier, `flutter_webrtc` for sound |
 | Server | Supabase project `qkhchievzteravdjncpe` | Anonymous sign-in, RLS, SECURITY DEFINER RPCs, app polls `sync_matching()` every 2–3 s |
-| Database | `supabase/migrations/0001`–`0012` | **All thirteen are applied on the live project** (`0013` checked 2026-12-23) |
+| Database | `supabase/migrations/0001`–`0012` | `0001`–`0013` are applied on the live project (`0013` checked 2026-12-23). **`0014` (audio check) is not applied yet** |
 | Relay password | Edge Function `supabase/functions/call-servers` | **Deployed**, "Verify JWT with legacy secret" OFF |
 | Push | Edge Function `supabase/functions/push-incoming` | **Deployed and working** (2026-12-22) |
 | Recovery | Edge Function `supabase/functions/recover-account` | **Deployed** (2026-12-23), "Verify JWT with legacy secret" OFF. Live copy is version 1 with line 83 changed to `const locked = { ok: true, status: 0 };` (same behaviour as the repo file; redeploy the repo file when convenient) |
 | Admin page | `admin/index.html` | Static page, not hosted yet, no super admin created |
 | Builds | `.github/workflows/build.yml`, `database.yml` | Repo `akikto/VOXORA` (public). Analyze, tests, screenshots, APK |
 
-Version in `pubspec.yaml`: **0.9.12+22**.
+Version in `pubspec.yaml`: **0.9.13+23**.
 
 ## Live settings (Supabase)
 
@@ -120,10 +120,35 @@ Two phones, both on mobile data: matching, ringing, answering, clock and
    disagree on what happens past 500 MB (calls stop, or the $21 balance is
    charged). Keep `relay_only = 'true'`.
 5. From the audit (`docs/VOXORA_MASTER.md`): account recovery (done, 0.9.10),
-   crash reporting and CAPTCHA (done, 0.9.12), old match history (done, 0013), billed time trusts the
-   phone's own report (check against TURN logs before real money), release
+   crash reporting and CAPTCHA (done, 0.9.12), old match history (done, 0013), billed time vs. the phones'
+   audio (written in 0.9.13/0014; TURN byte check comes with Cloudflare), release
    signing and AAB for Play Store, final Terms and Privacy, real 18+ check and
    payment approval.
+
+## 0.9.13 and migration 0014: billed time checked against the phones' audio
+
+Risk: the clock runs only while both phones say "connected", so a changed app
+could say "no sound" most of the time and pay for little.
+- Flap limit: every stop of a running clock adds to `calls.media_flaps`; more
+  than `flap_free` (8) + `flap_per_minute` (1) × minutes since first sound
+  ends the call with `end_reason = 'unstable'` and a `call_flags` row.
+- Cross-check: the app sends its audio packet counts every 5 s
+  (`report_audio(call, sent, received)`, from WebRTC getStats). Seconds in
+  which a phone keeps receiving voice (≥ `audio_packets_per_second`, 10)
+  while either phone says there is no sound go to
+  `calls.heard_unbilled_seconds`; past `flag_heard_seconds` (30) the call is
+  put on `call_flags` with the phone that claimed silence. Honest one-way
+  sound ends within 20 s, so it stays under.
+- Nothing is charged or refunded automatically. Super admins see the list on
+  the admin page's money tab (`admin_flagged_calls`), with how often the same
+  person was flagged.
+- Limit: two changed apps together can still hide a call. Next step with
+  Cloudflare TURN: per-call credentials with `customIdentifier` = call id and
+  the GraphQL `callsTurnUsageAdaptiveGroups` bytes per call, compared with
+  billed seconds.
+- Order: run 0014 first, then install 0.9.13. Older apps keep working (they
+  just send no counts); 0.9.13 against a database without 0014 stops asking
+  after the first refusal.
 
 ## Migration 0013: old matching rows are deleted
 
@@ -215,6 +240,6 @@ pass, the APK built, and it works on phones (see above).
 - Edge Functions:
   `node --experimental-strip-types --test supabase/functions/push-incoming/core.test.ts supabase/functions/call-servers/index.test.ts supabase/functions/recover-account/index.test.ts`
 
-New migrations go in `supabase/migrations` as `0014_…`, must be safe to run
+New migrations go in `supabase/migrations` as `0015_…`, must be safe to run
 twice, must not delete data, and carry undo steps at the top. The owner runs
 them by hand in the Supabase SQL Editor.

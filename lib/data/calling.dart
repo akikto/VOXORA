@@ -62,6 +62,13 @@ abstract interface class CallLineApi {
 
   /// Says whether this phone hears the other one.
   Future<void> reportMedia(String callId, MediaState state);
+
+  /// The audio packets this phone has sent and received so far in the call.
+  Future<void> reportAudio(
+    String callId, {
+    required int sent,
+    required int received,
+  });
 }
 
 // ---------------------------------------------------------------- Parsing

@@ -56,6 +56,11 @@ abstract class CallAudio {
 
   /// Closes the microphone and the connection. Safe to call twice.
   Future<void> close();
+
+  /// Audio packets this phone has sent and received in this call, from the
+  /// sound engine's own counters. Null until they are known. The server
+  /// compares the two phones' counts with what they say they hear.
+  ({int sent, int received})? get packetCounts => null;
 }
 
 typedef CallAudioFactory = CallAudio Function();

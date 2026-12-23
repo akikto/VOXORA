@@ -383,6 +383,18 @@ class SupabaseBackend implements Backend, MatchingApi, CallLineApi {
       });
 
   @override
+  Future<void> reportAudio(
+    String callId, {
+    required int sent,
+    required int received,
+  }) => _run(
+    () => _client.rpc(
+      'report_audio',
+      params: {'call': callId, 'sent': sent, 'received': received},
+    ),
+  );
+
+  @override
   Future<void> reportMedia(String callId, MediaState state) => _run(
     () => _client.rpc(
       'report_media',

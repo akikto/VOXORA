@@ -64,6 +64,20 @@ class FakeVoiceServer extends FakeMatching implements CallLineApi {
     if (reportOffline) throw const BackendException(BackendProblem.offline);
     reported.add(state);
   }
+
+  final audioReports = <(int, int)>[];
+  BackendProblem? audioFails;
+
+  @override
+  Future<void> reportAudio(
+    String callId, {
+    required int sent,
+    required int received,
+  }) async {
+    final problem = audioFails;
+    if (problem != null) throw BackendException(problem);
+    audioReports.add((sent, received));
+  }
 }
 
 /// A sound engine that does nothing but remember what it was told.
@@ -76,6 +90,10 @@ class FakeAudio extends CallAudio {
   bool? muted;
   SoundOutput? output;
   Set<SoundOutput> available = {SoundOutput.phone, SoundOutput.speaker};
+  ({int sent, int received})? counts;
+
+  @override
+  ({int sent, int received})? get packetCounts => counts;
   bool? get speaker => output == null ? null : output == SoundOutput.speaker;
   bool closed = false;
 
@@ -451,6 +469,66 @@ void main() {
       expect(audio.received, hasLength(1));
     });
 
+    test('the audio packet counts go to the server every five seconds', () async {
+      await session.start();
+      audio.counts = (sent: 250, received: 240);
+      for (var i = 0; i < 4; i++) {
+        await session.tick();
+      }
+      await pumpEventQueue();
+      expect(line.audioReports, isEmpty);
+      await session.tick();
+      await pumpEventQueue();
+      expect(line.audioReports, [(250, 240)]);
+      audio.counts = (sent: 500, received: 490);
+      for (var i = 0; i < 5; i++) {
+        await session.tick();
+      }
+      await pumpEventQueue();
+      expect(line.audioReports.last, (500, 490));
+    });
+
+    test('no counts yet: nothing is sent', () async {
+      await session.start();
+      for (var i = 0; i < 10; i++) {
+        await session.tick();
+      }
+      await pumpEventQueue();
+      expect(line.audioReports, isEmpty);
+    });
+
+    test('a server without report_audio is not asked again in this call', () async {
+      await session.start();
+      audio.counts = (sent: 1, received: 1);
+      line.audioFails = BackendProblem.rejected;
+      for (var i = 0; i < 5; i++) {
+        await session.tick();
+      }
+      await pumpEventQueue();
+      line.audioFails = null;
+      for (var i = 0; i < 10; i++) {
+        await session.tick();
+      }
+      await pumpEventQueue();
+      expect(line.audioReports, isEmpty);
+    });
+
+    test('no network: the counts are simply sent again later', () async {
+      await session.start();
+      audio.counts = (sent: 1, received: 1);
+      line.audioFails = BackendProblem.offline;
+      for (var i = 0; i < 5; i++) {
+        await session.tick();
+      }
+      await pumpEventQueue();
+      line.audioFails = null;
+      for (var i = 0; i < 5; i++) {
+        await session.tick();
+      }
+      await pumpEventQueue();
+      expect(line.audioReports, [(1, 1)]);
+    });
+
     test('nothing happens before the sound has started', () async {
       await session.tick();
       expect(line.lastAfter, isNull);
@@ -686,4 +764,11 @@ class _Flaky implements CallLineApi {
   @override
   Future<void> reportMedia(String callId, MediaState state) =>
       _inner.reportMedia(callId, state);
+
+  @override
+  Future<void> reportAudio(
+    String callId, {
+    required int sent,
+    required int received,
+  }) => _inner.reportAudio(callId, sent: sent, received: received);
 }

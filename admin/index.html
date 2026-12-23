@@ -108,7 +108,9 @@ const CATEGORY = { abuse: 'গালিগালাজ/হয়রানি', m
 const STATUS = { active: 'সক্রিয়', restricted: 'সীমিত', suspended: 'স্থগিত', closed: 'বন্ধ' };
 
 const ENDED = { hangup: 'কেউ কেটে দিয়েছেন', lost: 'সংযোগ হারিয়েছে', not_connected: 'আওয়াজ জোড়েনি',
-  account_paused: 'অ্যাকাউন্ট থামানো হয়েছে', no_money: 'টাকা বা দিনের সীমা শেষ' };
+  account_paused: 'অ্যাকাউন্ট থামানো হয়েছে', no_money: 'টাকা বা দিনের সীমা শেষ',
+  unstable: 'বারবার আওয়াজ হারিয়েছে' };
+const FLAG = { heard_while_silent: 'আওয়াজ ছিল, অথচ বলছিল শোনা যাচ্ছে না', unstable: 'বারবার আওয়াজ হারিয়ে কল কেটেছে' };
 const rupees = (paise) => '₹' + (Number(paise) / 100).toFixed(2);
 const clock = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 
@@ -272,6 +274,15 @@ async function loadMoney() {
   box.append(el('div', { class: 'msg ' + (d.problems.length ? 'bad' : 'good'),
     textContent: d.problems.length ? 'হিসাবে গরমিল আছে, নিচে দেখুন।' : 'সব ওয়ালেট, লেনদেন আর কলের হিসাব মিলছে।' }));
   for (const p of d.problems) box.append(el('div', { class: 'row soft', textContent: `${p.what}: ${p.id}` }));
+  box.append(el('h2', { textContent: 'সন্দেহজনক কল' }),
+    el('p', { class: 'soft', textContent: 'একটা ফোন আওয়াজ পাচ্ছিল, অথচ কেউ একজন বলছিল কিছু শোনা যাচ্ছে না; অথবা কল বারবার আওয়াজ হারিয়ে কেটে গেছে। এখানে উঠলেই কেউ দোষী নয়: একই মানুষ বারবার উঠলে দেখুন।' }));
+  const { data: flagged, error: fe } = await db.rpc('admin_flagged_calls', { max_rows: 50 });
+  if (fe) box.append(el('p', { class: 'soft', textContent: 'তালিকা আনা গেল না (0014 চালানো হয়েছে কি?).' }));
+  else if (!flagged.length) box.append(el('p', { class: 'soft', textContent: 'কোনো সন্দেহজনক কল নেই।' }));
+  else for (const f of flagged) box.append(el('div', { class: 'row' },
+    el('div', { textContent: `${f.suspect_name || '—'} · ${FLAG[f.reason] || f.reason} · এই মানুষ মোট ${f.suspect_flags} বার` }),
+    el('div', { class: 'soft', textContent: `${new Date(f.started_at).toLocaleString('bn-BD')} · বিল হয়েছে ${clock(f.billed_seconds)} · বিল ছাড়া শোনা গেছে ${clock(f.heard_seconds)} · id ${f.suspect_id}` })));
+
   for (const n of d.next_rates) box.append(el('p', { class: 'soft',
     textContent: `${new Date(n.from).toLocaleString('bn-BD')} থেকে: ${rupees(n.paise)} / ${n.minutes} মিনিট` }));
 

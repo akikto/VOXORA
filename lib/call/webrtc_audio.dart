@@ -227,22 +227,36 @@ class WebRtcCallAudio extends CallAudio {
     }
   }
 
-  /// Counts the sound packets that came in from the other phone.
+  ({int sent, int received})? _counts;
+
+  @override
+  ({int sent, int received})? get packetCounts => _counts;
+
+  /// Counts the sound packets that came in from the other phone, and the ones
+  /// this phone sent.
   Future<void> _look(RTCPeerConnection pc) async {
     if (_closed) return;
     int? packets;
+    int? sent;
+    int? asNumber(Object? value) =>
+        value is num ? value.toInt() : int.tryParse('$value');
     try {
       for (final report in await pc.getStats()) {
-        if (report.type != 'inbound-rtp') continue;
         final values = report.values;
         if ((values['kind'] ?? values['mediaType']) != 'audio') continue;
-        final count = values['packetsReceived'];
-        packets = count is num ? count.toInt() : int.tryParse('$count');
+        if (report.type == 'inbound-rtp') {
+          packets = asNumber(values['packetsReceived']);
+        } else if (report.type == 'outbound-rtp') {
+          sent = asNumber(values['packetsSent']);
+        }
       }
     } catch (_) {
       packets = null;
     }
     if (_closed) return;
+    if (packets != null || sent != null) {
+      _counts = (sent: sent ?? 0, received: packets ?? 0);
+    }
     final report = _watch.look(packets);
     if (report != null) onState?.call(report);
   }

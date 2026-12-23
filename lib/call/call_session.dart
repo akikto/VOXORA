@@ -62,6 +62,14 @@ class CallSession {
   bool _reporting = false;
   MediaState? _reported;
   int _lastSignal = 0;
+  int _ticks = 0;
+  bool _audioReporting = false;
+
+  /// The server may not know report_audio yet (migration 0014 not run).
+  bool _audioRefused = false;
+
+  /// How often the packet counts go to the server.
+  static const _audioEvery = 5;
   final List<OutgoingSignal> _outbox = [];
 
   Future<void> start() async {
@@ -119,6 +127,23 @@ class CallSession {
     }
   }
 
+  Future<void> _reportAudio() async {
+    final counts = audio.packetCounts;
+    if (counts == null || _audioReporting || _audioRefused || _closed) return;
+    _audioReporting = true;
+    try {
+      await line.reportAudio(
+        callId,
+        sent: counts.sent,
+        received: counts.received,
+      );
+    } on BackendException catch (e) {
+      if (e.problem == BackendProblem.rejected) _audioRefused = true;
+    } finally {
+      _audioReporting = false;
+    }
+  }
+
   void _queue(OutgoingSignal signal) {
     if (_closed) return;
     _outbox.add(signal);
@@ -151,6 +176,7 @@ class CallSession {
     unawaited(_flush());
     if (_reported != state) unawaited(_report());
     _repairWhenSilent();
+    if (++_ticks % _audioEvery == 0) unawaited(_reportAudio());
     if (_polling) return;
     _polling = true;
     try {
