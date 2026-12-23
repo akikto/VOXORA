@@ -81,10 +81,12 @@ Two phones, both on mobile data: matching, ringing, answering, clock and
 
 - Recovery code: a code made on phone A, typed on phone B after "Clear
   data", brought back the same account (name and money).
+- 0.9.11: after the recovery, phone A went to Welcome by itself with "This
+  account was moved to another phone, so this phone was signed out."
+
 
 ## Not confirmed yet
 
-- That phone A is signed out after a recovery (expected within about an hour).
 
 - That the time without data was left out of the charge.
 
