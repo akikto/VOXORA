@@ -162,6 +162,12 @@ Two phones, both on mobile data: matching, ringing, answering, clock and
   L=Kolkata, ST=West Bengal, C=IN`, valid to 2054-05-10,
   SHA-1 `41:16:E1:52:EF:AC:94:BA:0C:8A:7E:85:71:5A:85:6D:3A:20:AC:B7`,
   SHA-256 `A4:5A:61:40:D1:85:16:84:19:63:84:EF:56:0D:A3:D4:CF:F0:01:04:8E:01:24:95:8A:85:BE:A4:94:1D:70:03`.
+- Delete-account page for Play's "Delete account URL":
+  https://akikto.github.io/VOXORA/delete-account/ (in-app steps, or email with
+  nickname + recovery code or call times). Gap: staff can close an account
+  with `admin_set_user_status(..., 'closed')`, but that does not run the
+  deletions of `delete_my_account()`; an admin "delete for this person"
+  function is still to be written.
 - Next: Play Console app, internal testing with the AAB, Data safety form,
   content rating, target audience 18+.
 
