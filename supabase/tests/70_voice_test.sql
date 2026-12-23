@@ -340,8 +340,11 @@ begin
   select string_agg(p.proname, ',' order by p.proname) into names
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.prosrc ilike '%call_signals%';
-  perform t.ok(names = 'call_signals_clear,poll_signals,send_signal',
-    'only the three signaling functions touch the messages, so staff have no way to read them (found: ' || names || ')');
+  -- tidy_old_rows (0013) only deletes leftovers and returns a count.
+  perform t.ok(names = 'call_signals_clear,poll_signals,send_signal,tidy_old_rows',
+    'only the signaling functions and the tidy-up touch the messages, so staff have no way to read them (found: ' || names || ')');
+  perform t.ok((select prosrc from pg_proc where proname = 'tidy_old_rows') !~* 'select[^;]*payload',
+    'the tidy-up never reads a message');
   perform t.ok(not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                             where n.nspname = 'public' and p.proname like 'admin\_%' and p.prosrc ilike '%turn_secret%'),
     'no admin function can touch the TURN secret');

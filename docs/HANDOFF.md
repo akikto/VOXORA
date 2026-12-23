@@ -24,7 +24,7 @@ billed per minute from a wallet (test money only so far).
 |---|---|---|
 | App | `lib/` (Flutter / Dart 3), `android/` (Kotlin) | Riverpod, one `AppState` ChangeNotifier, `flutter_webrtc` for sound |
 | Server | Supabase project `qkhchievzteravdjncpe` | Anonymous sign-in, RLS, SECURITY DEFINER RPCs, app polls `sync_matching()` every 2–3 s |
-| Database | `supabase/migrations/0001`–`0012` | **All twelve are applied on the live project** (`0012` checked 2026-12-23) |
+| Database | `supabase/migrations/0001`–`0012` | `0001`–`0012` are applied on the live project (`0012` checked 2026-12-23). **`0013` (tidy old rows) is not applied yet** |
 | Relay password | Edge Function `supabase/functions/call-servers` | **Deployed**, "Verify JWT with legacy secret" OFF |
 | Push | Edge Function `supabase/functions/push-incoming` | **Deployed and working** (2026-12-22) |
 | Recovery | Edge Function `supabase/functions/recover-account` | **Deployed** (2026-12-23), "Verify JWT with legacy secret" OFF. Live copy is version 1 with line 83 changed to `const locked = { ok: true, status: 0 };` (same behaviour as the repo file; redeploy the repo file when convenient) |
@@ -120,10 +120,20 @@ Two phones, both on mobile data: matching, ringing, answering, clock and
    disagree on what happens past 500 MB (calls stop, or the $21 balance is
    charged). Keep `relay_only = 'true'`.
 5. From the audit (`docs/VOXORA_MASTER.md`): account recovery (done, 0.9.10),
-   crash reporting and CAPTCHA (done, 0.9.12), old match history is never deleted, billed time trusts the
+   crash reporting and CAPTCHA (done, 0.9.12), old match history (written in 0013, needs running), billed time trusts the
    phone's own report (check against TURN logs before real money), release
    signing and AAB for Play Store, final Terms and Privacy, real 18+ check and
    payment approval.
+
+## Migration 0013: old matching rows are deleted
+
+`tidy_old_rows()` runs at most once an hour from `sweep_matching()` and
+deletes finished searches (`match_requests` not searching/ringing) older than
+`match_keep_days` (7), at most `tidy_batch` (5000) per run; their
+`match_attempts` and `push_outbox` rows go by cascade. It also deletes
+`recovery_attempts` and leftover `call_signals` older than a day. Calls,
+money, reports, blocks and audit logs are kept. Database test
+`96_tidy_test.sql`. Needs no app change.
 
 ## 0.9.12: CAPTCHA (Cloudflare Turnstile) and crash reports (Crashlytics)
 
@@ -203,6 +213,6 @@ pass, the APK built, and it works on phones (see above).
 - Edge Functions:
   `node --experimental-strip-types --test supabase/functions/push-incoming/core.test.ts supabase/functions/call-servers/index.test.ts supabase/functions/recover-account/index.test.ts`
 
-New migrations go in `supabase/migrations` as `0013_…`, must be safe to run
+New migrations go in `supabase/migrations` as `0014_…`, must be safe to run
 twice, must not delete data, and carry undo steps at the top. The owner runs
 them by hand in the Supabase SQL Editor.
