@@ -24,7 +24,7 @@ billed per minute from a wallet (test money only so far).
 |---|---|---|
 | App | `lib/` (Flutter / Dart 3), `android/` (Kotlin) | Riverpod, one `AppState` ChangeNotifier, `flutter_webrtc` for sound |
 | Server | Supabase project `qkhchievzteravdjncpe` | Anonymous sign-in, RLS, SECURITY DEFINER RPCs, app polls `sync_matching()` every 2–3 s |
-| Database | `supabase/migrations/0001`–`0012` | `0001`–`0014` are applied on the live project (`0014` checked 2026-12-23). **`0015` (underage reports, fuller deletion) is not applied yet** |
+| Database | `supabase/migrations/0001`–`0012` | **All fifteen are applied on the live project** (`0015` checked 2026-12-23) |
 | Relay password | Edge Function `supabase/functions/call-servers` | **Deployed**, "Verify JWT with legacy secret" OFF |
 | Push | Edge Function `supabase/functions/push-incoming` | **Deployed and working** (2026-12-22) |
 | Recovery | Edge Function `supabase/functions/recover-account` | **Deployed** (2026-12-23), "Verify JWT with legacy secret" OFF. Live copy is version 1 with line 83 changed to `const locked = { ok: true, status: 0 };` (same behaviour as the repo file; redeploy the repo file when convenient) |
@@ -152,6 +152,18 @@ Two phones, both on mobile data: matching, ringing, answering, clock and
   "Seems to be under 18" (`underage`, always urgent, migration 0015).
 - 0015 also makes `delete_my_account()` remove the push token, recovery code
   and finished searches, as the Privacy Policy says.
+- Done on 2026-12-23: Firebase app `com.tiston.voxora` added and
+  `GOOGLE_SERVICES_JSON` replaced (APK build #26 green); GitHub Pages source
+  = GitHub Actions, site live at https://akikto.github.io/VOXORA/; 0015
+  applied; the four `UPLOAD_*` secrets set; first Release AAB run
+  51284015795 succeeded (app-release.aab, 75 MB, 261 tests).
+- Upload key certificate (owner keeps `voxora-upload.jks` and its password in
+  their Drive; never in the repo): `CN=Akik, OU=VOXORA, O=TISTON Technologies,
+  L=Kolkata, ST=West Bengal, C=IN`, valid to 2054-05-10,
+  SHA-1 `41:16:E1:52:EF:AC:94:BA:0C:8A:7E:85:71:5A:85:6D:3A:20:AC:B7`,
+  SHA-256 `A4:5A:61:40:D1:85:16:84:19:63:84:EF:56:0D:A3:D4:CF:F0:01:04:8E:01:24:95:8A:85:BE:A4:94:1D:70:03`.
+- Next: Play Console app, internal testing with the AAB, Data safety form,
+  content rating, target audience 18+.
 
 ## 0.9.13 and migration 0014: billed time checked against the phones' audio
 
