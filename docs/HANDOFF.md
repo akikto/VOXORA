@@ -24,7 +24,7 @@ billed per minute from a wallet (test money only so far).
 |---|---|---|
 | App | `lib/` (Flutter / Dart 3), `android/` (Kotlin) | Riverpod, one `AppState` ChangeNotifier, `flutter_webrtc` for sound |
 | Server | Supabase project `qkhchievzteravdjncpe` | Anonymous sign-in, RLS, SECURITY DEFINER RPCs, app polls `sync_matching()` every 2–3 s |
-| Database | `supabase/migrations/0001`–`0012` | **All fifteen are applied on the live project** (`0015` checked 2026-12-23) |
+| Database | `supabase/migrations/0001`–`0012` | `0001`–`0015` are applied on the live project (`0015` checked 2026-12-23). **`0016` (admin delete) is not applied yet** |
 | Relay password | Edge Function `supabase/functions/call-servers` | **Deployed**, "Verify JWT with legacy secret" OFF |
 | Push | Edge Function `supabase/functions/push-incoming` | **Deployed and working** (2026-12-22) |
 | Recovery | Edge Function `supabase/functions/recover-account` | **Deployed** (2026-12-23), "Verify JWT with legacy secret" OFF. Live copy is version 1 with line 83 changed to `const locked = { ok: true, status: 0 };` (same behaviour as the repo file; redeploy the repo file when convenient) |
@@ -164,10 +164,11 @@ Two phones, both on mobile data: matching, ringing, answering, clock and
   SHA-256 `A4:5A:61:40:D1:85:16:84:19:63:84:EF:56:0D:A3:D4:CF:F0:01:04:8E:01:24:95:8A:85:BE:A4:94:1D:70:03`.
 - Delete-account page for Play's "Delete account URL":
   https://akikto.github.io/VOXORA/delete-account/ (in-app steps, or email with
-  nickname + recovery code or call times). Gap: staff can close an account
-  with `admin_set_user_status(..., 'closed')`, but that does not run the
-  deletions of `delete_my_account()`; an admin "delete for this person"
-  function is still to be written.
+  nickname + recovery code or call times). Staff handle such a request with
+  the people tab's "অ্যাকাউন্ট ও তথ্য মুছুন" button (super admin):
+  `admin_delete_account(target, reason)` from migration 0016 does the same as
+  the person's own delete (shared `erase_account()`), ends a running call,
+  refuses staff accounts, and writes `delete_account` to the audit log.
 - Next: Play Console app, internal testing with the AAB, Data safety form,
   content rating, target audience 18+.
 
@@ -289,6 +290,6 @@ pass, the APK built, and it works on phones (see above).
 - Edge Functions:
   `node --experimental-strip-types --test supabase/functions/push-incoming/core.test.ts supabase/functions/call-servers/index.test.ts supabase/functions/recover-account/index.test.ts`
 
-New migrations go in `supabase/migrations` as `0016_…`, must be safe to run
+New migrations go in `supabase/migrations` as `0017_…`, must be safe to run
 twice, must not delete data, and carry undo steps at the top. The owner runs
 them by hand in the Supabase SQL Editor.

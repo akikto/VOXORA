@@ -230,7 +230,14 @@ function paintPeople() {
           if (e) return fail(e);
           say('অবস্থা বদলেছে, audit log-এ লেখা হয়েছে।', 'good');
         } } }),
-        ...(staffRole === 'super_admin' ? [chargesOf(p.id)] : [])));
+        ...(staffRole === 'super_admin' ? [
+          el('button', { class: 'danger', textContent: 'অ্যাকাউন্ট ও তথ্য মুছুন', on: { click: async () => {
+            if (!confirm(`"${p.display_name}"-এর অ্যাকাউন্ট মোছা হবে: ডাকনাম, পছন্দ, block, favourite, notification address, recovery code আর পুরোনো search। চলমান কল থাকলে কেটে যাবে। ফেরানো যাবে না। নিশ্চিত?`)) return;
+            const { error: e } = await db.rpc('admin_delete_account', { target: p.id, reason: reason.value });
+            if (e) return fail(e);
+            say('অ্যাকাউন্ট মোছা হয়েছে, audit log-এ লেখা হয়েছে।', 'good');
+          } } }),
+          chargesOf(p.id)] : [])));
     }
   } } }), out);
 }
