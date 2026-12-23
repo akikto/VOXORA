@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voxora/data/account_parser.dart';
 import 'package:voxora/data/backend.dart';
@@ -99,6 +101,12 @@ class FakeBackend implements Backend {
 
   @override
   Future<void> deleteAccount() async => _call('delete');
+
+  /// Tells the app that the server ended its sign-in.
+  final lost = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get signInLost => lost.stream;
 
   /// What recoverAccount() brings back, or the problem it throws.
   AccountSnapshot? recovered;
@@ -499,6 +507,32 @@ void main() {
       expect(state.screen, AppScreen.welcome);
       expect(state.recoveryProblem, RecoveryProblem.tooManyTries);
       expect(state.recoveryBusy, isFalse);
+    });
+
+    test('a phone whose account moved goes back to Welcome and says why', () async {
+      final backend = FakeBackend(
+        saved: const AccountSnapshot(name: 'নদী', balancePaise: 4200),
+      );
+      final state = AppState(backend: backend);
+      await state.start();
+      expect(state.screen, AppScreen.home);
+      backend.lost.add(null);
+      await pumpEventQueue();
+      expect(state.screen, AppScreen.welcome);
+      expect(state.notice, MatchNotice.accountMoved);
+      expect(state.name, isEmpty);
+      expect(state.balancePaise, 0);
+      expect(backend.log, isNot(contains('delete')), reason: 'nothing is closed on the server');
+    });
+
+    test('a lost sign-in without an account changes nothing', () async {
+      final backend = FakeBackend();
+      final state = AppState(backend: backend);
+      await state.start();
+      backend.lost.add(null);
+      await pumpEventQueue();
+      expect(state.screen, AppScreen.welcome);
+      expect(state.notice, isNull);
     });
 
     test('nothing to recover in the offline preview', () async {

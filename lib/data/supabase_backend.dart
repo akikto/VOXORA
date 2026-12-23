@@ -179,8 +179,22 @@ class SupabaseBackend implements Backend, MatchingApi, CallLineApi {
   @override
   Future<void> deleteAccount() => _run(() async {
     await _client.rpc('delete_my_account');
-    await _client.auth.signOut();
+    _signingOut = true;
+    try {
+      await _client.auth.signOut();
+    } finally {
+      _signingOut = false;
+    }
   });
+
+  /// True while the app itself signs out, so that is not taken for a lost
+  /// sign-in.
+  bool _signingOut = false;
+
+  @override
+  Stream<void> get signInLost => _client.auth.onAuthStateChange
+      .where((s) => s.event == AuthChangeEvent.signedOut && !_signingOut)
+      .map((_) {});
 
   @override
   Future<String> makeRecoveryCode() => _run(() async {

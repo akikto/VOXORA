@@ -318,6 +318,7 @@ class AppState extends ChangeNotifier {
   /// Looks for a saved sign-in. Called once when the app opens.
   Future<void> start() async {
     if (!backend.isRemote) return;
+    _signInLost ??= backend.signInLost.listen((_) => _accountMoved());
     starting = true;
     notifyListeners();
     await _findAccount();
@@ -721,6 +722,23 @@ class AppState extends ChangeNotifier {
       return;
     }
     _forgetEverything();
+  }
+
+  StreamSubscription<void>? _signInLost;
+
+  /// The server ended this phone's sign-in: the account now lives on another
+  /// phone. Nothing is closed on the server; this phone just forgets it.
+  void _accountMoved() {
+    if (!_hasAccount) return;
+    _forgetEverything();
+    notice = MatchNotice.accountMoved;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    unawaited(_signInLost?.cancel());
+    super.dispose();
   }
 
   /// Makes a new recovery code; the previous one stops working.

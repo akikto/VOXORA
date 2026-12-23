@@ -141,6 +141,7 @@ extension VoxLabels on AppLocalizations {
     MatchNotice.savedLater => savedLater,
     MatchNotice.notSaved => notSaved,
     MatchNotice.noConnection => noConnection,
+    MatchNotice.accountMoved => accountMoved,
   };
 
   String peerState(PeerState value) => switch (value) {

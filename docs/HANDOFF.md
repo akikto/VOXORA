@@ -31,7 +31,7 @@ billed per minute from a wallet (test money only so far).
 | Admin page | `admin/index.html` | Static page, not hosted yet, no super admin created |
 | Builds | `.github/workflows/build.yml`, `database.yml` | Repo `akikto/VOXORA` (public). Analyze, tests, screenshots, APK |
 
-Version in `pubspec.yaml`: **0.9.10+20**.
+Version in `pubspec.yaml`: **0.9.11+21**.
 
 ## Live settings (Supabase)
 
@@ -116,6 +116,14 @@ Two phones, both on mobile data: matching, ringing, answering, clock and
    reporting, old match history is never deleted, billed time trusts the phone's own report (check against TURN logs
    before real money), CAPTCHA, release signing and AAB for Play Store, final
    Terms and Privacy, real 18+ check and payment approval.
+
+## 0.9.11: the old phone says the account moved
+
+When Supabase ends a phone's sign-in without the app asking (the recovery
+code was used elsewhere), `SupabaseBackend.signInLost` fires and the app goes
+to Welcome with "This account was moved to another phone…" instead of
+showing "The server could not do that". Nothing is closed on the server.
+Deleting the account signs out on purpose and does not count.
 
 ## 0.9.10: recovery code
 

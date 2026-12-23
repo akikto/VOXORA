@@ -174,6 +174,10 @@ abstract class Backend {
   /// once; the server keeps only a hash. The previous code stops working.
   Future<String> makeRecoveryCode();
 
+  /// Fires when the server ends this phone's sign-in without the app asking,
+  /// for example because the recovery code was used on another phone.
+  Stream<void> get signInLost;
+
   /// Brings the account that [code] belongs to onto this phone and signs its
   /// other phones out. Throws [RecoveryException].
   Future<AccountSnapshot> recoverAccount(String code);
@@ -258,6 +262,9 @@ class DemoBackend implements Backend {
 
   @override
   Future<void> deleteAccount() async {}
+
+  @override
+  Stream<void> get signInLost => const Stream.empty();
 
   // The preview keeps no account, so there is nothing to recover.
   @override

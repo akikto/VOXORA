@@ -181,6 +181,10 @@ enum MatchNotice {
 
   /// The server did not take a change.
   notSaved,
+
+  /// The account's recovery code was used on another phone, which signed this
+  /// one out.
+  accountMoved,
 }
 
 /// What the call screen says about the sound. Screens turn this into text.
