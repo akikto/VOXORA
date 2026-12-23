@@ -122,8 +122,12 @@ Function, which:
    codes in `recovery_attempts`: 5 an hour per asking sign-in, 300 an hour in
    all; stops the old phone's rings and online mark);
 2. gives the account a hidden address `<uid>@users.voxora.invalid` and a
-   random password, signs in with it, and changes the password again at once;
-3. calls `/auth/v1/logout?scope=others` so the old phone is signed out;
+   new random password (Supabase ends every older sign-in when the password
+   changes, which signs the old phone out), then signs in with it. Nothing
+   may change the account after this: on 2026-12-23 a second password change
+   ended the new phone's sign-in too ("could not be moved"; logout answered
+   403), fixed the same day;
+3. calls `/auth/v1/logout?scope=others` as an extra; its failure is ignored;
 4. returns the refresh token; the app calls `auth.setSession` and loads the
    same account (same uid, so name, wallet, history and blocks come along).
 

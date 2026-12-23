@@ -4,10 +4,11 @@
 // The app signs in anonymously first and sends { code } with that sign-in.
 // Then:
 //   1. claim_recovery() in the database checks the code and counts wrong ones.
-//   2. The account gets a hidden sign-in address and a random password that
-//      nobody sees, the function signs in with it, and changes the password
-//      again at once, so it can never be used a second time.
-//   3. Every other phone of the account is signed out.
+//   2. The account gets a hidden sign-in address and a new random password
+//      that nobody sees. Supabase ends every older sign-in when the password
+//      changes, so the old phone is signed out.
+//   3. The function signs in with it. Nothing changes the account after this,
+//      because a second password change would sign the new phone out too.
 //   4. The new phone gets the sign-in and keeps the same account: same name,
 //      wallet, history and block list.
 //
@@ -64,12 +65,17 @@ async function handle(request: Request): Promise<Response> {
   const owner = await claim.json();
   if (typeof owner !== 'string') return json({ error: 'wrong code' }, 404);
 
-  // A hidden address under a name that can never receive mail.
+  // A hidden address under a name that can never receive mail. Setting a new
+  // password also ends every sign-in the account has, so the old phone is
+  // signed out here. The password is random and never shown; the next
+  // recovery replaces it again.
   const email = `${owner}@users.voxora.invalid`;
   const password = randomPassword();
-  const set = (body: unknown) =>
-    fetch(`${base}/auth/v1/admin/users/${owner}`, { method: 'PUT', headers: asAdmin, body: JSON.stringify(body) });
-  const prepared = await set({ email, password, email_confirm: true });
+  const prepared = await fetch(`${base}/auth/v1/admin/users/${owner}`, {
+    method: 'PUT',
+    headers: asAdmin,
+    body: JSON.stringify({ email, password, email_confirm: true }),
+  });
   if (!prepared.ok) {
     console.error(`preparing the account failed: ${prepared.status}`);
     return json({ error: 'the account could not be moved' }, 502);
@@ -79,26 +85,25 @@ async function handle(request: Request): Promise<Response> {
     headers: { apikey: anon, 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password }),
   });
-  // Whatever happened, the password used here stops working.
-  const locked = await set({ password: randomPassword() });
   if (!signIn.ok) {
     console.error(`signing in failed: ${signIn.status}`);
     return json({ error: 'the account could not be moved' }, 502);
   }
-  if (!locked.ok) console.error(`changing the password failed: ${locked.status}`);
   const session = await signIn.json();
   if (typeof session?.refresh_token !== 'string') {
     return json({ error: 'the account could not be moved' }, 502);
   }
 
-  // Signs out every other phone of this account, the old one included.
+  // Nothing may change the account after this point: a password change would
+  // end the new phone's sign-in too. This only makes sure no other sign-in is
+  // left over; when it fails, the password change above has already done it.
   const out = await fetch(`${base}/auth/v1/logout?scope=others`, {
     method: 'POST',
     headers: { apikey: anon, Authorization: `Bearer ${session.access_token}` },
   });
-  if (!out.ok) console.error(`signing the old phone out failed: ${out.status}`);
+  if (!out.ok) console.error(`extra sign-out answered ${out.status}`);
 
-  return json({ refresh_token: session.refresh_token, old_phone_signed_out: out.ok });
+  return json({ refresh_token: session.refresh_token });
 }
 
 Deno.serve(async (request: Request) => {

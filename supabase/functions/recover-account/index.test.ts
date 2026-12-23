@@ -51,7 +51,7 @@ test('the right code gives the new phone the account and signs the others out', 
   const reply = await ask();
   assert.equal(reply.status, 200);
   const text = await reply.text();
-  assert.deepEqual(JSON.parse(text), { refresh_token: 'new-refresh', old_phone_signed_out: true });
+  assert.deepEqual(JSON.parse(text), { refresh_token: 'new-refresh' });
   assert.ok(!text.includes('service-secret'));
   const claim = sent.find((s) => s.url.endsWith('/rpc/claim_recovery'))!;
   assert.equal(claim.headers.get('authorization'), 'Bearer service-secret');
@@ -61,19 +61,24 @@ test('the right code gives the new phone the account and signs the others out', 
   assert.equal(logout.headers.get('authorization'), 'Bearer new-access');
 });
 
-test('the password used to sign in is changed straight after', async () => {
+test('the account is changed once, before the sign-in, never after it', async () => {
   await ask();
   const changes = sent.filter((s) => s.url.includes('/admin/users/'));
-  assert.equal(changes.length, 2);
+  assert.equal(changes.length, 1, 'a later password change would end the new sign-in');
   const first = JSON.parse(changes[0].body);
-  const second = JSON.parse(changes[1].body);
   assert.equal(first.email, `${owner}@users.voxora.invalid`);
   assert.equal(first.email_confirm, true);
   assert.match(first.password, /^[0-9a-f]{64}$/);
-  assert.match(second.password, /^[0-9a-f]{64}$/);
-  assert.notEqual(first.password, second.password);
   const signIn = sent.findIndex((s) => s.url.includes('grant_type=password'));
-  assert.ok(sent.indexOf(changes[0]) < signIn && signIn < sent.indexOf(changes[1]));
+  assert.ok(sent.indexOf(changes[0]) < signIn);
+  assert.equal(JSON.parse(sent[signIn].body).password, first.password);
+});
+
+test('a refused extra sign-out still gives the new phone its account', async () => {
+  answers['/logout'] = () => Response.json({ error: 'session_not_found' }, { status: 403 });
+  const reply = await ask();
+  assert.equal(reply.status, 200);
+  assert.deepEqual(await reply.json(), { refresh_token: 'new-refresh' });
 });
 
 test('a wrong code changes no account', async () => {
@@ -99,9 +104,9 @@ test('no sign-in or a badly shaped code: the database is not asked', async () =>
   assert.ok(!sent.some((s) => s.url.includes('claim_recovery')));
 });
 
-test('a failed sign-in still locks the password again', async () => {
+test('a failed sign-in is an error, not a silent success', async () => {
   answers['grant_type=password'] = () => Response.json({ error: 'email provider disabled' }, { status: 400 });
   const reply = await ask();
   assert.equal(reply.status, 502);
-  assert.equal(sent.filter((s) => s.url.includes('/admin/users/')).length, 2);
+  assert.ok(!sent.some((s) => s.url.includes('/logout')));
 });
