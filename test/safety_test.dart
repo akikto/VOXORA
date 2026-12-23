@@ -87,8 +87,9 @@ void main() {
 
   group('reports', () {
     test('every report reason has a matching category in the database', () {
+      // The newest list of categories: 0015 added 'underage' to 0001's.
       final sql = File(
-        'supabase/migrations/0001_safety_and_admin.sql',
+        'supabase/migrations/0015_adults_and_deletion.sql',
       ).readAsStringSync();
       String snake(String name) => name.replaceAllMapped(
         RegExp('[A-Z]'),

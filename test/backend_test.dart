@@ -719,6 +719,7 @@ void main() {
         'harmful_advice',
         'fake_expert',
         'self_harm',
+        'underage',
       };
       for (final reason in ReportReason.values) {
         expect(allowed, contains(reportCategory(reason)));

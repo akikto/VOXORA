@@ -25,7 +25,7 @@ void main() {
     expect(state.screen, AppScreen.setup);
 
     await tapText(tester, 'আমার বয়স 18 বা তার বেশি');
-    await tapText(tester, 'আমি শর্তাবলী মেনে নিচ্ছি');
+    await tapText(tester, 'আমি ব্যবহারের শর্ত ও গোপনীয়তা নীতি মেনে নিচ্ছি');
     await tapText(tester, 'এগিয়ে যান');
     expect(find.text('আজ কেমন কথা বলতে চান?'), findsOneWidget);
 
