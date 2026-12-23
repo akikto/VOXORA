@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../crash/crash_reports.dart';
 import '../l10n/l10n.dart';
 import '../models.dart';
 import '../state/app_state.dart';
@@ -96,6 +97,13 @@ class SettingsScreen extends ConsumerWidget {
             ],
           ),
         ),
+        if (ref.watch(crashReportsProvider) case final crash?) ...[
+          const SizedBox(height: 18),
+          LightCard(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: _CrashReportsRow(reports: crash),
+          ),
+        ],
         const SizedBox(height: 10),
         if (state.deleteFailed)
           Padding(
@@ -261,6 +269,34 @@ class _CallChoices extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// On by default. The choice is kept by Crashlytics on the phone.
+class _CrashReportsRow extends StatefulWidget {
+  const _CrashReportsRow({required this.reports});
+
+  final CrashReports reports;
+
+  @override
+  State<_CrashReportsRow> createState() => _CrashReportsRowState();
+}
+
+class _CrashReportsRowState extends State<_CrashReportsRow> {
+  late bool _on = widget.reports.enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return SwitchRow(
+      title: l10n.crashReports,
+      hint: l10n.crashReportsHint,
+      value: _on,
+      onTap: () {
+        setState(() => _on = !_on);
+        widget.reports.setEnabled(_on);
+      },
     );
   }
 }

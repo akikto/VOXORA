@@ -90,14 +90,19 @@ jobs:
       # With the two secrets the app talks to the real server. Without them
       # the APK is the offline preview with sample data. The anon key is
       # public by design; never add the service_role key here.
+      # TURNSTILE_SITE_KEY (public too) turns on the "are you a person" check
+      # for new accounts. Without it the app sends no CAPTCHA token, so CAPTCHA
+      # protection in Supabase must then stay off.
       - name: Build a test APK
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY }}
         run: >
           flutter build apk --release
           --dart-define=SUPABASE_URL="$SUPABASE_URL"
           --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+          --dart-define=TURNSTILE_SITE_KEY="$TURNSTILE_SITE_KEY"
 
       - uses: actions/upload-artifact@v4
         with:

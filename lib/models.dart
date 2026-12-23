@@ -200,6 +200,10 @@ enum BackendProblem {
 
   /// Signing in without a phone number did not work.
   signInFailed,
+
+  /// The check that a person, not a script, is making the account did not
+  /// pass or was closed.
+  humanCheck,
 }
 
 /// Why a recovery code did not bring an account back.
@@ -215,6 +219,10 @@ enum RecoveryProblem {
 
   /// The server could not move the account.
   failed,
+
+  /// The check that a person, not a script, is asking did not pass or was
+  /// closed.
+  humanCheck,
 }
 
 /// What talking costs each person. The server decides it; a call keeps the rate

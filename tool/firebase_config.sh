@@ -24,6 +24,9 @@ line() { printf '    <string name="%s" translatable="false">%s</string>\n' "$1" 
   line google_api_key "$(jq -r '.api_key[0].current_key' <<<"$CLIENT")"
   line gcm_defaultSenderId "$(jq -r .project_info.project_number "$FILE")"
   line project_id "$(jq -r .project_info.project_id "$FILE")"
+  # Crashlytics refuses to start without a build id, which its Gradle plugin
+  # would normally write. Any id that is new for each build will do.
+  line com.google.firebase.crashlytics.mapping_file_id "${GITHUB_SHA:-$(cat /proc/sys/kernel/random/uuid)}"
   echo '</resources>'
 } > "$OUT"
 echo "Wrote $OUT"

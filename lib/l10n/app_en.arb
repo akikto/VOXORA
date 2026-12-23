@@ -270,5 +270,10 @@
   "recoverWrongCode": "That code is not right. Check it and try again.",
   "recoverTooMany": "Too many tries. Please wait an hour and try again.",
   "recoverFailed": "The account could not be moved. Please try again later.",
-  "accountMoved": "This account was moved to another phone, so this phone was signed out."
+  "accountMoved": "This account was moved to another phone, so this phone was signed out.",
+  "humanCheckTitle": "Checking that you are a person…",
+  "humanCheckHint": "If a box appears, tap it. Usually this happens by itself.",
+  "humanCheckFailed": "We could not check that you are a person. Check your internet and try again.",
+  "crashReports": "Send crash reports",
+  "crashReportsHint": "If the app crashes, the phone model, Android version and the place in the code are sent. Never names, calls or numbers."
 }

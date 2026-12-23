@@ -74,6 +74,13 @@ test('the account is changed once, before the sign-in, never after it', async ()
   assert.equal(JSON.parse(sent[signIn].body).password, first.password);
 });
 
+test('the sign-in uses the service key, so CAPTCHA protection lets it through', async () => {
+  await ask();
+  const signIn = sent.find((s) => s.url.includes('grant_type=password'))!;
+  assert.equal(signIn.headers.get('authorization'), 'Bearer service-secret');
+  assert.equal(signIn.headers.get('apikey'), 'service-secret');
+});
+
 test('a refused extra sign-out still gives the new phone its account', async () => {
   answers['/logout'] = () => Response.json({ error: 'session_not_found' }, { status: 403 });
   const reply = await ask();

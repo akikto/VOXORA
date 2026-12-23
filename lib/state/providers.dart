@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/legacy.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../call/call_audio.dart';
+import '../crash/crash_reports.dart';
 import '../data/backend.dart';
 import '../l10n/l10n.dart';
 import '../models.dart';
@@ -23,6 +24,9 @@ final pushProvider = Provider<PushService?>((ref) => null);
 
 /// Makes the sound for one call. Null in the offline preview and the tests.
 final callAudioProvider = Provider<CallAudioFactory?>((ref) => null);
+
+/// Sends crash reports. Null without Firebase, in the preview and the tests.
+final crashReportsProvider = Provider<CrashReports?>((ref) => null);
 
 /// Rings and keeps a call awake. Null in the tests.
 final phoneProvider = Provider<Phone?>((ref) => null);

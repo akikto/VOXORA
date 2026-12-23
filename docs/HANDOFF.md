@@ -31,7 +31,7 @@ billed per minute from a wallet (test money only so far).
 | Admin page | `admin/index.html` | Static page, not hosted yet, no super admin created |
 | Builds | `.github/workflows/build.yml`, `database.yml` | Repo `akikto/VOXORA` (public). Analyze, tests, screenshots, APK |
 
-Version in `pubspec.yaml`: **0.9.11+21**.
+Version in `pubspec.yaml`: **0.9.12+22**.
 
 ## Live settings (Supabase)
 
@@ -89,7 +89,8 @@ Two phones, both on mobile data: matching, ringing, answering, clock and
 
 ## Not confirmed yet
 
-Nothing at the moment.
+- 0.9.12: Turnstile in the Android WebView with the akikto.github.io base URL;
+  a crash report reaching the Firebase console.
 
 ## Open work, in order
 
@@ -114,11 +115,37 @@ Nothing at the moment.
    and 500 MB is only about 5–10 hours of talk. The two Metered dashboards
    disagree on what happens past 500 MB (calls stop, or the $21 balance is
    charged). Keep `relay_only = 'true'`.
-5. From the audit (`docs/VOXORA_MASTER.md`): account recovery (written in
-   0.9.10, see below, needs deploying and a phone test), crash
-   reporting, old match history is never deleted, billed time trusts the phone's own report (check against TURN logs
-   before real money), CAPTCHA, release signing and AAB for Play Store, final
-   Terms and Privacy, real 18+ check and payment approval.
+5. From the audit (`docs/VOXORA_MASTER.md`): account recovery (done, 0.9.10),
+   crash reporting and CAPTCHA (written in 0.9.12, need the owner's setup and
+   a phone test), old match history is never deleted, billed time trusts the
+   phone's own report (check against TURN logs before real money), release
+   signing and AAB for Play Store, final Terms and Privacy, real 18+ check and
+   payment approval.
+
+## 0.9.12: CAPTCHA (Cloudflare Turnstile) and crash reports (Crashlytics)
+
+CAPTCHA:
+- With `TURNSTILE_SITE_KEY` (GitHub secret, public value) the app opens a
+  small Turnstile window (`lib/widgets/turnstile_check.dart`, webview_flutter)
+  before every new anonymous sign-in: "Get started" and "I have a recovery
+  code". The page is loaded with base URL `https://akikto.github.io/`
+  (`TURNSTILE_HOST`), so that hostname must be in the widget's hostname list.
+  Nothing is hosted there.
+- The token goes to `signInAnonymously(captchaToken:)`. Supabase checks it
+  once CAPTCHA protection is on (Authentication → Attack Protection).
+- `recover-account` now signs in with the service key, which Supabase Auth
+  exempts from CAPTCHA (`verifyCaptcha` skips admin credentials). The live
+  copy needs this one-line change before CAPTCHA is turned on.
+- Order: install 0.9.12 (built with the site key) on every phone first, then
+  turn CAPTCHA on. Older builds cannot make accounts or recover once it is on.
+
+Crash reports:
+- `firebase_crashlytics` through the existing Firebase project. No Gradle
+  plugin: `tool/firebase_config.sh` writes the build id Crashlytics needs.
+- Settings → "Send crash reports" (on by default) calls
+  `setCrashlyticsCollectionEnabled`. Reports hold the device, Android version
+  and stack trace; the app adds nothing about people. Mention this in the
+  final Privacy text.
 
 ## 0.9.11: the old phone says the account moved
 

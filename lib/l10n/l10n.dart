@@ -43,6 +43,7 @@ extension VoxLabels on AppLocalizations {
     BackendProblem.offline => setupErrorOffline,
     BackendProblem.rejected ||
     BackendProblem.signInFailed => setupErrorRejected,
+    BackendProblem.humanCheck => humanCheckFailed,
   };
 
   String expansion(Expansion value) => switch (value) {

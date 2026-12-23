@@ -25,6 +25,7 @@ import 'screens/wallet_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'state/providers.dart';
 import 'theme.dart';
+import 'widgets/app_navigator.dart';
 import 'widgets/vox_nav_bar.dart';
 
 class VoxoraApp extends ConsumerStatefulWidget {
@@ -76,6 +77,7 @@ class _VoxoraAppState extends ConsumerState<VoxoraApp>
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: appNavigatorKey,
       title: 'VOXORA',
       debugShowCheckedModeBanner: false,
       theme: buildVoxTheme(),

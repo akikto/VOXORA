@@ -31,6 +31,7 @@ String _problemText(AppLocalizations l10n, RecoveryProblem problem) =>
       RecoveryProblem.wrongCode => l10n.recoverWrongCode,
       RecoveryProblem.tooManyTries => l10n.recoverTooMany,
       RecoveryProblem.failed => l10n.recoverFailed,
+      RecoveryProblem.humanCheck => l10n.humanCheckFailed,
     };
 
 class _RecoveryCodeDialog extends StatefulWidget {

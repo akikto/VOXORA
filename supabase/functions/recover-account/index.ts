@@ -80,9 +80,11 @@ async function handle(request: Request): Promise<Response> {
     console.error(`preparing the account failed: ${prepared.status}`);
     return json({ error: 'the account could not be moved' }, 502);
   }
+  // Sent with the service key: Supabase then skips its CAPTCHA check for this
+  // sign-in. The new phone already passed that check for its own sign-in.
   const signIn = await fetch(`${base}/auth/v1/token?grant_type=password`, {
     method: 'POST',
-    headers: { apikey: anon, 'Content-Type': 'application/json' },
+    headers: asAdmin,
     body: JSON.stringify({ email, password }),
   });
   if (!signIn.ok) {

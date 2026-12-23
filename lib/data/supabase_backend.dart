@@ -6,6 +6,7 @@ import '../models.dart';
 import 'account_parser.dart';
 import 'backend.dart';
 import 'calling.dart';
+import 'human_check.dart';
 import 'matching.dart';
 
 /// The real server: Supabase. Every call goes to a database function that
@@ -17,9 +18,26 @@ import 'matching.dart';
 /// uninstalled or its data is cleared, the account cannot be reached again
 /// until passkeys and recovery codes (decision D2) are built.
 class SupabaseBackend implements Backend, MatchingApi, CallLineApi {
-  SupabaseBackend(this._client);
+  SupabaseBackend(this._client, {HumanCheck? humanCheck})
+    : _humanCheck = humanCheck;
 
   final SupabaseClient _client;
+
+  /// Null when the build has no CAPTCHA site key: the server then must not ask
+  /// for a token either.
+  final HumanCheck? _humanCheck;
+
+  /// A CAPTCHA token for a new anonymous sign-in, or null when none is needed.
+  /// Asked before any time limit starts, because the person may have to tap.
+  Future<String?> _tokenForNewSignIn() async {
+    final check = _humanCheck;
+    if (check == null || _client.auth.currentSession != null) return null;
+    final token = await check.token();
+    if (token == null || token.isEmpty) {
+      throw const BackendException(BackendProblem.humanCheck, 'no captcha token');
+    }
+    return token;
+  }
 
   /// A phone with a bad connection must not leave the app waiting for ever.
   static const _patience = Duration(seconds: 20);
@@ -79,13 +97,22 @@ class SupabaseBackend implements Backend, MatchingApi, CallLineApi {
   });
 
   @override
-  Future<AccountSnapshot> createAccount(SetupRequest request) => _run(() async {
+  Future<AccountSnapshot> createAccount(SetupRequest request) async {
     final band = request.age.band;
     if (band == null) {
       throw const BackendException(BackendProblem.rejected, 'no age range');
     }
+    final captcha = await _tokenForNewSignIn();
+    return _run(() => _createAccount(request, band, captcha));
+  }
+
+  Future<AccountSnapshot> _createAccount(
+    SetupRequest request,
+    String band,
+    String? captcha,
+  ) async {
     if (_client.auth.currentSession == null) {
-      await _client.auth.signInAnonymously();
+      await _client.auth.signInAnonymously(captchaToken: captcha);
     }
     // Safe to repeat: the server ignores a second call for the same person.
     await _client.rpc(
@@ -103,7 +130,7 @@ class SupabaseBackend implements Backend, MatchingApi, CallLineApi {
       throw const BackendException(BackendProblem.rejected, 'no profile');
     }
     return snapshot;
-  });
+  }
 
   @override
   Future<void> updateProfile({required String name, AgeRange? age}) => _run(
@@ -207,9 +234,15 @@ class SupabaseBackend implements Backend, MatchingApi, CallLineApi {
 
   @override
   Future<AccountSnapshot> recoverAccount(String code) async {
+    final String? captcha;
+    try {
+      captcha = await _tokenForNewSignIn();
+    } on BackendException {
+      throw const RecoveryException(RecoveryProblem.humanCheck);
+    }
     final String refresh;
     try {
-      refresh = await _askToRecover(code).timeout(_patience);
+      refresh = await _askToRecover(code, captcha).timeout(_patience);
     } on RecoveryException {
       rethrow;
     } on FunctionException catch (e) {
@@ -242,9 +275,9 @@ class SupabaseBackend implements Backend, MatchingApi, CallLineApi {
 
   /// The function needs a sign-in to count wrong tries, so a new phone signs
   /// in anonymously first.
-  Future<String> _askToRecover(String code) async {
+  Future<String> _askToRecover(String code, String? captcha) async {
     if (_client.auth.currentSession == null) {
-      await _client.auth.signInAnonymously();
+      await _client.auth.signInAnonymously(captchaToken: captcha);
     }
     final reply = await _client.functions.invoke(
       'recover-account',
