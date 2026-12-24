@@ -38,4 +38,16 @@ class FirebaseCrashReports implements CrashReports {
   @override
   Future<void> setEnabled(bool on) =>
       _crashlytics.setCrashlyticsCollectionEnabled(on);
+
+  @override
+  Future<void> sendTestReport() async {
+    if (!enabled) return;
+    await _crashlytics.recordError(
+      StateError('VOXORA test crash report'),
+      StackTrace.current,
+      reason: 'Test report sent by hand from Settings',
+      fatal: false,
+    );
+    await _crashlytics.sendUnsentReports();
+  }
 }

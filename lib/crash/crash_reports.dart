@@ -6,4 +6,9 @@ abstract interface class CrashReports {
   bool get enabled;
 
   Future<void> setEnabled(bool on);
+
+  /// Sends one report that is marked as a test, without closing the app, so
+  /// the owner can see that reports reach Firebase. Sends nothing when
+  /// reports are turned off.
+  Future<void> sendTestReport();
 }

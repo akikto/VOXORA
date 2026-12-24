@@ -31,7 +31,7 @@ billed per minute from a wallet (test money only so far).
 | Admin page | `admin/index.html` | Static page, not hosted yet, no super admin created |
 | Builds | `.github/workflows/build.yml`, `database.yml` | Repo `akikto/VOXORA` (public). Analyze, tests, screenshots, APK |
 
-Version in `pubspec.yaml`: **0.9.14+24**.
+Version in `pubspec.yaml`: **0.9.15+25**.
 
 ## Live settings (Supabase)
 
@@ -96,6 +96,9 @@ Two phones, both on mobile data: matching, ringing, answering, clock and
 ## Not confirmed yet
 
 - 0.9.12: a crash report reaching the Firebase console (no crash yet).
+  From 0.9.15: Settings → long press on "Send crash reports" → "Send a test
+  crash report" sends one non-fatal report; it should show in Firebase
+  Crashlytics within minutes.
 
 ## Open work, in order
 
@@ -125,6 +128,15 @@ Two phones, both on mobile data: matching, ringing, answering, clock and
    audio (done, 0.9.13/0014; TURN byte check comes with Cloudflare), release
    signing and AAB for Play Store, final Terms and Privacy, real 18+ check and
    payment approval.
+
+## 0.9.15: test crash report and a Hindi fix
+
+- Hidden test report: a long press on the "Send crash reports" row in
+  Settings shows "Send a test crash report". It records one non-fatal error
+  (`StateError('VOXORA test crash report')`) and sends it at once; nothing
+  is sent while reports are off. A normal tap still only flips the switch.
+- Hindi: the other person's cost read "{name}, खर्च"; now "{name} का खर्च".
+  Bengali keeps "{name}, খরচ" on purpose (names are never inflected).
 
 ## 0.9.14: Play Store preparation
 

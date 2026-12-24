@@ -15,6 +15,13 @@ class FakeCrashReports implements CrashReports {
 
   @override
   Future<void> setEnabled(bool on) async => enabled = on;
+
+  int testReports = 0;
+
+  @override
+  Future<void> sendTestReport() async {
+    if (enabled) testReports++;
+  }
 }
 
 Future<void> openSettings(WidgetTester tester, {CrashReports? crash}) async {
@@ -58,6 +65,42 @@ void main() {
       await tester.tap(find.text('Send crash reports'));
       await settle(tester);
       expect(crash.enabled, isTrue);
+    });
+
+    testWidgets('a long press shows the hidden test report button', (
+      tester,
+    ) async {
+      final crash = FakeCrashReports();
+      await openSettings(tester, crash: crash);
+      expect(find.text('Send a test crash report'), findsNothing);
+      await tester.ensureVisible(find.text('Send crash reports'));
+      await tester.longPress(find.text('Send crash reports'));
+      await settle(tester);
+      expect(crash.enabled, isTrue, reason: 'a long press is not a tap');
+      expect(find.text('Send a test crash report'), findsOneWidget);
+      await tester.tap(find.text('Send a test crash report'));
+      await settle(tester);
+      expect(crash.testReports, 1);
+      expect(
+        find.text(
+          'Test report sent. It shows in Firebase Crashlytics in a few minutes.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the test button sends nothing while reports are off', (
+      tester,
+    ) async {
+      final crash = FakeCrashReports()..enabled = false;
+      await openSettings(tester, crash: crash);
+      await tester.ensureVisible(find.text('Send crash reports'));
+      await tester.longPress(find.text('Send crash reports'));
+      await settle(tester);
+      expect(find.text('Turn crash reports on first.'), findsOneWidget);
+      await tester.tap(find.text('Send a test crash report'));
+      await settle(tester);
+      expect(crash.testReports, 0);
     });
 
     testWidgets('is not shown without crash reports', (tester) async {

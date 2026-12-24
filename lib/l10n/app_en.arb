@@ -278,5 +278,17 @@
   "crashReportsHint": "If the app crashes, the phone model, Android version and the place in the code are sent. Never names, calls or numbers.",
   "reasonUnderage": "Seems to be under 18",
   "termsOfUse": "Terms of Use",
-  "privacyPolicy": "Privacy Policy"
+  "privacyPolicy": "Privacy Policy",
+  "crashTestSend": "Send a test crash report",
+  "crashTestSent": "Test report sent. It shows in Firebase Crashlytics in a few minutes.",
+  "crashTestOff": "Turn crash reports on first.",
+  "@crashTestSend": {
+    "description": "Hidden button shown after a long press on the crash reports row."
+  },
+  "@crashTestSent": {
+    "description": "Shown after the test report was sent."
+  },
+  "@crashTestOff": {
+    "description": "Shown when the hidden button is used while reports are off."
+  }
 }

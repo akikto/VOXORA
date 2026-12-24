@@ -129,7 +129,7 @@
   "report": "रिपोर्ट",
   "endCall": "कॉल खत्म करें",
   "callOver": "बात खत्म हुई",
-  "peerCost": "{name}, खर्च",
+  "peerCost": "{name} का खर्च",
   "balanceLeft": "आपका बचा हुआ पैसा",
   "settling": "हिसाब हो रहा है…",
   "moneyEnded": "आपका पैसा या आज के खर्च की सीमा खत्म हो गई, इसलिए कॉल खत्म हुई।",
@@ -278,5 +278,8 @@
   "crashReportsHint": "ऐप बंद हो जाए तो फ़ोन का मॉडल, Android version और कोड की जगह भेजी जाती है। नाम, बातें या नंबर कभी नहीं।",
   "reasonUnderage": "18 साल से कम उम्र का लगता है",
   "termsOfUse": "उपयोग की शर्तें",
-  "privacyPolicy": "गोपनीयता नीति"
+  "privacyPolicy": "गोपनीयता नीति",
+  "crashTestSend": "टेस्ट crash रिपोर्ट भेजें",
+  "crashTestSent": "टेस्ट रिपोर्ट भेज दी गई। कुछ मिनट में Firebase Crashlytics में दिखेगी।",
+  "crashTestOff": "पहले crash रिपोर्ट चालू करें।"
 }

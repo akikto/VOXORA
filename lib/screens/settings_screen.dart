@@ -276,6 +276,9 @@ class _CallChoices extends StatelessWidget {
 }
 
 /// On by default. The choice is kept by Crashlytics on the phone.
+///
+/// A long press on the row shows a hidden button that sends one test report,
+/// so the owner can check that reports reach the Firebase console.
 class _CrashReportsRow extends StatefulWidget {
   const _CrashReportsRow({required this.reports});
 
@@ -287,18 +290,68 @@ class _CrashReportsRow extends StatefulWidget {
 
 class _CrashReportsRowState extends State<_CrashReportsRow> {
   late bool _on = widget.reports.enabled;
+  bool _showTest = false;
+  bool _testSent = false;
+
+  Future<void> _sendTest() async {
+    await widget.reports.sendTestReport();
+    if (mounted) setState(() => _testSent = true);
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return SwitchRow(
-      title: l10n.crashReports,
-      hint: l10n.crashReportsHint,
-      value: _on,
-      onTap: () {
-        setState(() => _on = !_on);
-        widget.reports.setEnabled(_on);
-      },
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GestureDetector(
+          onLongPress: () => setState(() => _showTest = true),
+          child: SwitchRow(
+            title: l10n.crashReports,
+            hint: l10n.crashReportsHint,
+            value: _on,
+            onTap: () {
+              setState(() => _on = !_on);
+              widget.reports.setEnabled(_on);
+            },
+          ),
+        ),
+        if (_showTest)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
+            child: _testSent
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    child: Text(
+                      l10n.crashTestSent,
+                      style: voxText(16, color: VoxColors.inkSoft, line: 22),
+                    ),
+                  )
+                : SizedBox(
+                    height: 48,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: VoxTextButton(
+                        label: l10n.crashTestSend,
+                        color: VoxColors.blueText,
+                        onTap: _on ? _sendTest : () {},
+                      ),
+                    ),
+                  ),
+          ),
+        if (_showTest && !_on && !_testSent)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+            child: Text(
+              l10n.crashTestOff,
+              style: voxText(15, color: VoxColors.inkSoft, line: 20),
+            ),
+          ),
+      ],
     );
   }
 }

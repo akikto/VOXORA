@@ -389,5 +389,8 @@
   "crashReportsHint": "অ্যাপ বন্ধ হয়ে গেলে ফোনের মডেল, Android version আর কোডের কোন জায়গায় হয়েছে তা পাঠানো হয়। নাম, কথা বা নম্বর কখনো নয়।",
   "reasonUnderage": "১৮ বছরের কম বয়সী মনে হচ্ছে",
   "termsOfUse": "ব্যবহারের শর্ত",
-  "privacyPolicy": "গোপনীয়তা নীতি"
+  "privacyPolicy": "গোপনীয়তা নীতি",
+  "crashTestSend": "পরীক্ষার crash রিপোর্ট পাঠান",
+  "crashTestSent": "পরীক্ষার রিপোর্ট পাঠানো হয়েছে। কয়েক মিনিটে Firebase Crashlytics-এ দেখা যাবে।",
+  "crashTestOff": "আগে crash রিপোর্ট চালু করুন।"
 }
