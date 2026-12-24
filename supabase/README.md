@@ -1,6 +1,6 @@
 # VOXORA database
 
-দশটা migration, **এই ক্রমে** চালাতে হবে:
+ষোলোটা migration, **এই ক্রমে** চালাতে হবে। আসল project-এ সবকটা চালানো আছে (`0016`, ২০২৬-১২-২৩)।
 
 1. `migrations/0001_safety_and_admin.sql`: block, report, admin staff, অপরিবর্তনীয় audit log এবং admin-এর সব কাজের function।
 2. `migrations/0002_matching_and_presence.sql`: Online/Idle/Searching/Ringing/Busy অবস্থা, search request, matching, Smart Matching, Continuous Search।
@@ -11,11 +11,17 @@
 7. `migrations/0007_supabase_where_rule.sql`: আসল Supabase-এ poll আটকে যাওয়ার সংশোধন। **নিয়ম:** কোনো function-এ `WHERE` ছাড়া `UPDATE` বা `DELETE` লেখা যাবে না, অ্যাপ থেকে চালালে Supabase আটকে দেয়। `97_supabase_rules_test.sql` এটা ধরে।
 8. `migrations/0008_reconnecting.sql`: লম্বা কলে বারবার আবার জোড়ার জন্য বেশি signal-এর অনুমতি।
 9. `migrations/0009_names_and_speed.sql`: ডাকনামে ফোন নম্বর বা অদৃশ্য লেখা বন্ধ, আর অনেক পুরোনো কল জমলেও search দ্রুত রাখার index। কিছু মোছে না; ফেরানোর নিয়ম file-এর ওপরে লেখা আছে।
-10. `migrations/0010_managed_relay.sql`: Cloudflare-এর TURN ব্যবহারের ব্যবস্থা। চালু না করা পর্যন্ত কিছু বদলায় না।
+10. `migrations/0010_managed_relay.sql`: কোম্পানির TURN (Edge Function `call-servers`, এখন Metered, পরে Cloudflare) ব্যবহারের ব্যবস্থা।
+11. `migrations/0011_block_ends_call.sql`: কলের মধ্যে block করলে কল দুজনেরই শেষ হয়।
+12. `migrations/0012_recovery_codes.sql`: recovery code (Edge Function `recover-account`-এর সঙ্গে)।
+13. `migrations/0013_tidy_old_rows.sql`: পুরোনো match-এর সারি ৭ দিনে, recovery চেষ্টা ও কলের signal ১ দিনে মুছে যায়।
+14. `migrations/0014_audio_check.sql`: বারবার সংযোগ কাটলে কল 'unstable' হয়ে শেষ, ফোনের audio packet-এর হিসাব, সন্দেহজনক কলের তালিকা।
+15. `migrations/0015_adults_and_deletion.sql`: "Seems to be under 18" report (জরুরি), account মোছায় আরও তথ্য মোছা।
+16. `migrations/0016_admin_delete_account.sql`: super admin কারো account ও তথ্য মুছতে পারেন, কারণ লিখে।
 
 ## Supabase-এ বসানো
 
-1. Supabase project খুলে **SQL Editor**-এ `0001` থেকে `0010` এক এক করে, এই ক্রমেই, পুরো লেখা বসিয়ে **Run** দিন।
+1. Supabase project খুলে **SQL Editor**-এ `0001` থেকে `0016` এক এক করে, এই ক্রমেই, পুরো লেখা বসিয়ে **Run** দিন।
 2. **Authentication → MFA**-তে TOTP চালু করুন।
 3. প্রথম super admin বানাতে SQL Editor-এ চালান (নিজের auth user-এর id দিন):
 
@@ -39,7 +45,7 @@ values ('YOUR-AUTH-USER-ID', 'super_admin');
 অ্যাপ Supabase-এর **anonymous sign-in** দিয়ে ঢোকে, তাই ফোন নম্বর বা email কিছুই লাগে না।
 
 1. **Authentication → Sign In / Providers**-এ **Allow anonymous sign-ins** চালু করুন। চালু না থাকলে নতুন কেউ account বানাতে পারবে না।
-2. **CAPTCHA এখন চালু করবেন না।** অ্যাপ এখনো CAPTCHA token পাঠায় না, তাই চালু করলে নতুন account হবে না। Closed beta-র আগে অ্যাপে বসিয়ে তারপর **Attack Protection**-এ চালু করতে হবে, নইলে একজন অনেক account বানিয়ে test credit জমাতে পারে।
+2. **CAPTCHA চালু রাখুন** (0.9.12 থেকে চালু আছে): **Attack Protection → CAPTCHA**-তে Cloudflare Turnstile বেছে secret key দিন। অ্যাপ Turnstile-এর token পাঠায় (site key GitHub secret `TURNSTILE_SITE_KEY`-এ)। বন্ধ থাকলে একজন অনেক account বানিয়ে test credit জমাতে পারে। 0.9.11 বা তার আগের APK token পাঠায় না, তাই সেগুলো আর নতুন account খুলতে পারে না।
 3. Anon sign-in-এর account শুধু ফোনের ভেতরের session-এ থাকে। অ্যাপ মুছলে বা data পরিষ্কার করলে account আর ফেরে না। এখন recovery code আছে (`0012_recovery_codes.sql` + Edge Function `recover-account`, "Verify JWT" বন্ধ, Authentication-এ Email sign-in চালু রাখতে হবে): code বানিয়ে রাখলে নতুন ফোনে একই account ফেরে। Passkey এখনো নেই।
 
 ## Account ও wallet (P2): অ্যাপ যে function ডাকবে

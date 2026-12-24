@@ -856,19 +856,19 @@ These decisions are not yet finalized and should be confirmed before implementat
 
 1. ~~App name, logo~~ চূড়ান্ত: **VOXORA**। বাকি: trademark/domain যাচাই।
 2. Android only at launch, or Android + iOS.
-3. Age verification approach for 18+ access.
+3. Age verification approach for 18+ access. *(এখন: নিজে জানানো + নিয়ম + "under 18" report + Play-তে 18+ target audience। আসল যাচাই Gate-এর আগে।)*
 4. Whether gender preference includes "any" and how profile gender is optional/represented.
 5. Exact Smart Matching expansion order and which filters are strict.
 6. Continuous Search timeout, battery/network behavior and queue fairness.
-7. Minimum balance required before receiving a call.
-8. Whether the call ends exactly at zero or a small grace/settlement threshold applies.
-9. Reconnect grace period and whether it is billable.
-10. Billing rounding method for fractional paise.
+7. Minimum balance required before receiving a call. *(কোডে: 100 paise, D5।)*
+8. Whether the call ends exactly at zero or a small grace/settlement threshold applies. *(কোডে: শূন্যে শেষ, wallet শূন্যের নিচে নামে না।)*
+9. Reconnect grace period and whether it is billable. *(কোডে: ২০ সেকেন্ড, সেই সময়ের টাকা কাটে না।)*
+10. Billing rounding method for fractional paise. *(কোডে: নিচের দিকে, ভাঙা পয়সা কাটে না।)*
 11. Refund policy for failed connection, accidental disconnect and poor audio quality.
 12. Payment provider and whether it supports approved prepaid/metered credits.
 13. QR manual verification versus automated payment gateway.
 14. Whether user-selected location is district/city only.
-15. Account recovery without phone number.
+15. Account recovery without phone number. *(0.9.10: recovery code। Passkey বাকি।)*
 16. Data retention duration for call metadata, payment records and reports.
 17. Support/grievance contact and response SLA.
 18. আবেগ/দুঃখের call-এর দাম আলাদা (কম) হবে কি?
@@ -1424,16 +1424,46 @@ Agent-কে বলুন সব মান `design_system/` token হিসে�
 - এক phase শেষ করে থামা; test চালিয়ে আসল output দেখানো; না চালালে সৎভাবে বলা।
 
 ## 4.4 এখনো খোলা প্রশ্ন (সংশ্লিষ্ট phase-এর আগে ঠিক করুন)
-- Billing যাচাই: client heartbeat বনাম TURN allocation log (P4–P5)
-- TURN log-এ IP: কী থাকবে ও কতদিন (P4)
-- Redis queue key-তে location, বয়স, gender-এর স্থান (P3)
-- Call foreground service-এর native Kotlin অংশ (P4)
+*২০২৬-১২-২৪-এ হালনাগাদ। যেগুলোর মীমাংসা হয়েছে, পাশে লেখা আছে।*
+- Billing যাচাই: client heartbeat বনাম TURN allocation log (P4–P5). **আংশিক:** দুই ফোনের audio packet-এর হিসাব মেলানো হয় (`0014`, 0.9.13)। TURN-এর byte দিয়ে মেলানো Cloudflare TURN চালুর সঙ্গে হবে।
+- TURN log-এ IP: কী থাকবে ও কতদিন (P4). এখন কোম্পানির TURN (Metered) চলে, তাদের log আমাদের হাতে নেই। নিজের coturn বসালে সিদ্ধান্ত লাগবে।
+- ~~Redis queue key-তে location, বয়স, gender-এর স্থান (P3)~~ Redis ব্যবহার হয়নি; matching পুরোটা Supabase-এর PostgreSQL-এ।
+- ~~Call foreground service-এর native Kotlin অংশ (P4)~~ হয়েছে: `CallService.kt` (microphone ধরনের foreground service)।
 - আত্মক্ষতি report-এর escalation flow (P7)
-- Retention মেয়াদ, grievance SLA, Admin web stack, Play Store policy declaration
+- Retention মেয়াদ, grievance SLA, Admin web stack. **আংশিক:** পুরোনো match-এর সারি ৭ দিনে, recovery চেষ্টা ও কলের signal ১ দিনে মোছে (`0013`)। Admin পাতা একটা static HTML (`admin/index.html`), এখনো কোথাও চালু নয়। Play Store-এর ঘোষণা (Data safety, Content rating, Target audience 18+, foreground service) Play Console-এ ভরা হয়েছে।
 - ADR ও DPDP তারিখ আইনজীবীকে দিয়ে নিশ্চিত করানো
 - Table নাম একীভূত করা (`call_sessions` বনাম `calls` ইত্যাদি): Part 2-এর নামকে ধরুন, P2-তে ADR করুন
 
-## 4.5 কোডের বর্তমান অবস্থা: `voxora_flutter` 0.2.0 (P1 prototype)
+## 4.5 কোডের বর্তমান অবস্থা: 0.9.14+24 (২০২৬-১২-২৪)
+
+**Phase:** P0 থেকে P7-এর মূল কাজ হয়েছে। P8 (closed beta) শুরুর মুখে: Play Console-এ অ্যাপ খোলা, Internal testing-এর জন্য সই করা AAB তৈরি। Gate (আসল টাকা, public launch) এখনো বন্ধ।
+
+**কী আছে** (কোনটা আসল ফোনে পরীক্ষিত, তা `docs/HANDOFF.md`-এর "Proved on real phones" অংশে)
+- ফোন নম্বর ছাড়া account (anonymous sign-in), CAPTCHA (Cloudflare Turnstile), recovery code দিয়ে অন্য ফোনে account আনা।
+- Mood, ভূমিকা, ভাষা, বয়স ও gender মিলিয়ে matching; Smart Matching (শুধু অনুমতি দেওয়া filter বাড়ে) ও Continuous Search।
+- আসল ভয়েস কল (WebRTC, TURN relay, relay only), অ্যাপ বন্ধ থাকলেও push-এ রিং, স্ক্রিন বন্ধে কল চালু রাখা (foreground service), Bluetooth ও speaker।
+- টাকা কাটা শুধু test credit-এ, দুজনেরই, শুধু দুই ফোনে আওয়াজ থাকার সময়; audio packet-এর হিসাব মিলিয়ে দেখা।
+- Block, report (জরুরি "under 18" সহ), account মোছা, super admin-এর account মোছা।
+- Crash report (Crashlytics, বন্ধ করা যায়)। Privacy, Terms ও Delete account পাতা `akikto.github.io/VOXORA`-তে (English, version `2026-12-23`)।
+- প্যাকেজ `com.tiston.voxora`; Play App Signing, upload key মালিকের কাছে।
+
+**এখনো বাকি (বিস্তারিত ও ক্রম `docs/HANDOFF.md`-এ)**
+1. অচেনা মানুষ আসার আগে বড় TURN (Cloudflare বা বড় প্ল্যান)। এখন Metered-এর ৫০০ MB trial।
+2. Admin পাতা চালু করা ও প্রথম super admin বানানো।
+3. Google reviewer একা থাকলে কাকে কল করবেন তার ব্যবস্থা।
+4. Terms ও Privacy আইনজীবীকে দেখানো; Grievance Officer-এর নাম; হিন্দি ও বাংলায় আইনি লেখা।
+5. হিন্দি ও English লেখা native ব্যক্তি দিয়ে পড়ানো; pseudo-locale test।
+6. Location বাছাই (D10), icebreaker, passkey (D2-এর বাকি অর্ধেক)।
+7. দুজন একসঙ্গে খুঁজলে মেলানো (এখন একজনকে Online থাকতে হয়)।
+8. আত্মক্ষতি report-এর escalation flow।
+9. Crash report Firebase console-এ পৌঁছানো নিশ্চিত করা।
+10. Gate: আসল টাকা, payment অনুমোদন, আসল 18+ যাচাই।
+
+## 4.6 সংস্করণের ইতিহাস
+
+*নিচের অংশ সেই সময়ের লেখা। কোনো "বাকি" লাইন এখনকার অবস্থা নয়; এখনকার অবস্থা উপরের 4.5-এ।*
+
+### 0.2.0 (P1 prototype)
 
 **কী আছে:** Dark Glow নকশার ১৭টি screen, তিন ভাষা, নমুনা তথ্যের `DemoServer`, GitHub Actions-এ APK ও প্রতিটি screen-এর ছবি, টাকা, matching, সম্মতি ও ভাষার test।
 **কী নেই:** আসল backend, আসল call, আসল টাকা। অ্যাপ বন্ধ করলে ভাষাসহ কিছুই জমা থাকে না।
@@ -1457,7 +1487,7 @@ Agent-কে বলুন সব মান `design_system/` token হিসে�
 4. Location বাছাই (D10), Smart Matching ও Continuous Search (P6), icebreaker।
 5. বাছা ভাষা ও পছন্দ ফোনে জমা রাখা।
 6. `docs/design/dark-glow.html` নতুন করে export করা; আগেরটিতে পরামর্শের পাতা নেই।
-7. Release signing key ও package ID (`com.voxora.voxora`) চূড়ান্ত করা।
+7. Release signing key ও package ID (`com.voxora.voxora`) চূড়ান্ত করা। *(0.9.14-এ হয়েছে: `com.tiston.voxora`, upload key ও Play App Signing।)*
 
 **0.6.0 (P2: Backend ও লগইন)**
 - `supabase/migrations/0003_accounts_and_wallet.sql`: ফোন ছাড়া profile, 18+ ও terms version-এর রেকর্ড, test credit-সহ wallet ও অপরিবর্তনীয় ledger, কলের ইতিহাস, favourite, account মোছা। `supabase/tests/40_accounts_test.sql` পাস করেছে (PostgreSQL 16-এ চালানো)।
@@ -1517,6 +1547,6 @@ Agent-কে বলুন সব মান `design_system/` token হিসে�
 **0.9.8**
 - আওয়াজ না জুড়লে টাকা কাটে না: ফোন "connected" বলে শুধু তখনই, যখন অপর ফোনের আওয়াজের packet সত্যিই আসছে। ৩ সেকেন্ড packet না এলে আবার "reconnecting", তখন server-এর ঘড়ি থামে। Earbud-এ আওয়াজ গেলে কেউ শুনছে কি না, app সেটা বুঝতে পারে না।
 
-## 4.6 অনুমোদন
+## 4.7 অনুমোদন
 
 D18 (পরামর্শ ফিচার) ও D19 (“একা লাগছে” mood) অনুমোদিত; উপরের তালিকায় আছে।
